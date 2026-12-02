@@ -925,6 +925,173 @@ button.ed-thumb:hover {
   display: none;
 }
 
+/* ---------- Saved variables (the bottom of the Files tab) ---------- */
+.ed-saved {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  max-height: 70%;
+  border-top: 1px solid var(--line);
+}
+
+.ed-saved-title {
+  flex: none;
+  margin: 0;
+  font: inherit;
+}
+
+.ed-saved-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.85rem;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  text-align: start;
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+
+.ed-saved-toggle:hover {
+  background: var(--bg-panel);
+}
+
+.ed-saved-toggle > .ph-fill:first-child {
+  color: var(--cat-data);
+  font-size: 1.125rem;
+}
+
+.ed-saved-caret {
+  margin-inline-start: auto;
+  color: var(--text-3);
+  transition: transform 0.15s;
+}
+
+.ed-saved-toggle[aria-expanded="false"] .ed-saved-caret {
+  transform: rotate(-90deg);
+}
+
+.ed-saved-body {
+  display: grid;
+  flex: 1 1 auto;
+  align-content: start;
+  gap: 0.55rem;
+  min-height: 0;
+  padding: 0 0.85rem 0.85rem;
+  overflow: auto;
+}
+
+.ed-saved-body > p {
+  margin: 0;
+}
+
+.ed-muted.is-error {
+  color: var(--danger);
+}
+
+.ed-saved-list {
+  display: grid;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+}
+
+.ed-saved-row {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr) auto;
+  gap: 0.6rem;
+  align-items: center;
+  padding: 0.4rem 0.4rem 0.4rem 0.6rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.ed-saved-row:last-child {
+  border-bottom: 0;
+}
+
+.ed-saved-icon {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--r-sm);
+  background: var(--bg-field);
+  color: var(--cat-data);
+  font-size: 1.0625rem;
+}
+
+.ed-saved-main {
+  display: grid;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.ed-saved-name {
+  overflow: hidden;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ed-saved-meta {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  min-width: 0;
+  color: var(--text-3);
+  font-size: 0.75rem;
+}
+
+.ed-saved-kind {
+  flex: none;
+}
+
+.ed-saved-value {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-2);
+  font-family: var(--font-mono);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ed-saved-forget-one:hover {
+  background: color-mix(in srgb, var(--danger) 16%, transparent);
+  color: var(--danger);
+}
+
+.ed-saved-empty {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.7rem 0.8rem;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--r-md);
+  color: var(--text-3);
+  font-size: 0.8125rem;
+}
+
+.ed-saved-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.ed-saved-forget:hover:not(:disabled) {
+  color: var(--danger);
+}
+
 .ed-dropveil {
   position: fixed;
   inset: 0;

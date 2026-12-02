@@ -2,6 +2,10 @@
 
 To announce an update, add an entry at the top. Each change is ``(kind, text)`` where kind is one of ``KINDS``. Text is
 plain words (no HTML); put names of blocks in quotes.
+
+A change about the FluxerHost partnership is written ``(kind, text, "partnership")``. Those lines are only shown on a
+site that shows the partnership (``SHOW_PARTNERSHIP_TEXT``), so a copy of the project that doesn't carry it never
+reads about it. An entry whose changes are all of that kind is left out with them.
 """
 
 from __future__ import annotations
@@ -13,6 +17,42 @@ from typing import Any
 KINDS = {"new": "New", "improved": "Improved", "fixed": "Fixed", "docs": "Docs"}
 
 ENTRIES: list[dict[str, Any]] = [
+    {
+        "date": "2026-12-01",
+        "title": "Remember variables, send embeds anywhere and reply to your own messages",
+        "summary": "A bot can keep its variables after it stops, send an embed to any channel and reply to its own messages. The site now uses Fluxer's new address, fluxer.com.",
+        "changes": [
+            (
+                "new",
+                "A “remember … even after the bot restarts” block (in Variables). The variable or list it names keeps its value when the bot stops and gets it back the next time the bot runs, so a coin counter that reached 100 still says 100 after a restart. Without the block a variable starts again from 0.",
+            ),
+            (
+                "new",
+                "A Saved variables box at the bottom of the Files tab. It shows what your bot remembers and how much room is left, and it lets you forget one value or all of them while the bot is stopped.",
+            ),
+            (
+                "new",
+                "“send embed … to channel …”: send an embed, with all of its Card options, to any channel by its ID. You are no longer limited to the channel a message came from.",
+            ),
+            (
+                "new",
+                "“reply to message … in channel … saying …”: reply to one message by its ID, so the reply shows which message it answers. It works on your bot's own messages too. Send a message with “and save the message ID”, then reply to that ID, and the bot replies to itself.",
+            ),
+            (
+                "improved",
+                "Fluxer has moved to fluxer.com: the site, the runner, the docs and every link now use api.fluxer.com for the API and web.fluxer.com for the web app. People who run their own Fluxer can still point the site at it in the settings.",
+            ),
+            (
+                "improved",
+                "A pop-up after you download your code about hosting your bot 24/7 on FluxerHost, and a new page, /fluxerhost, that shows what happens when you press Run on the runner (which runs on FluxerHost) and how to host your own bot there.",
+                "partnership",
+            ),
+            (
+                "docs",
+                "The guide has a new section on remembering variables. The privacy page lists what a bot remembers, and the README in the folder you download explains the file where the values are kept.",
+            ),
+        ],
+    },
     {
         "date": "2026-11-19",
         "title": "The editor fits your window",
@@ -300,27 +340,49 @@ def _date(value: str) -> datetime.date:
     return datetime.date.fromisoformat(value)
 
 
-def entries() -> list[dict[str, Any]]:
-    """The entries newest first, with the date written out (``16 October 2026``) and a stable id for a link."""
+PARTNERSHIP = "partnership"
+
+
+def _visible(entry: dict[str, Any], partnership: bool) -> list[tuple[str, str]]:
+    """The ``(kind, text)`` of an entry's changes, without the partnership ones unless they are wanted."""
+    kept = []
+    for change in entry["changes"]:
+        kind, text = change[0], change[1]
+        tag = change[2] if len(change) > 2 else ""
+        if tag == PARTNERSHIP and not partnership:
+            continue
+        kept.append((kind, text))
+    return kept
+
+
+def entries(partnership: bool = False) -> list[dict[str, Any]]:
+    """The entries newest first, with the date written out (``16 October 2026``) and a stable id for a link.
+
+    ``partnership`` says whether the lines about the FluxerHost partnership are shown (they are not, unless the site is
+    set up to show it).
+    """
     shown = []
-    for index, entry in enumerate(sorted(ENTRIES, key=lambda e: e["date"], reverse=True)):
+    for entry in sorted(ENTRIES, key=lambda e: e["date"], reverse=True):
+        changes = _visible(entry, partnership)
+        if not changes:
+            continue
         day = _date(entry["date"])
         shown.append(
             {
                 **entry,
                 "day": day.isoformat(),
                 "pretty": f"{day.day} {day.strftime('%B %Y')}",
-                "latest": index == 0,
-                "changes": [{"kind": kind, "label": KINDS[kind], "text": text} for kind, text in entry["changes"]],
+                "latest": not shown,
+                "changes": [{"kind": kind, "label": KINDS[kind], "text": text} for kind, text in changes],
             }
         )
     return shown
 
 
-def by_date() -> list[dict[str, Any]]:
+def by_date(partnership: bool = False) -> list[dict[str, Any]]:
     """The same entries grouped under their date, newest first: ``[{"day", "pretty", "entries": [...]}]``."""
     groups: list[dict[str, Any]] = []
-    for entry in entries():
+    for entry in entries(partnership):
         if groups and groups[-1]["day"] == entry["day"]:
             groups[-1]["entries"].append(entry)
         else:

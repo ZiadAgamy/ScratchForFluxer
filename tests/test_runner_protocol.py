@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import pytest
 
+from scratch_fluxer import saved
 from scratch_fluxer.config import Settings
 from scratch_fluxer.runner import protocol
 from scratch_fluxer.runner.protocol import (
@@ -14,8 +15,10 @@ from scratch_fluxer.runner.protocol import (
     Refused,
     StartRequest,
     Verifier,
+    save_path,
     sign_headers,
     signature,
+    valid_save_url,
     validate_start,
 )
 
@@ -209,3 +212,114 @@ def test_every_error_has_its_own_kind_and_a_status():
     assert kinds == set(protocol.ERRORS)
     assert protocol.Refused.status == 422 and protocol.TooMany.status == 409
     assert protocol.Busy.status == 503 and protocol.Unavailable.status == 503 and protocol.NotAllowed.status == 401
+
+
+class TestWhatABotRemembers:
+    URL = f"https://scratch.example{save_path(BOT)}"
+
+    def test_the_values_and_where_to_send_them_survive_the_trip(self):
+        import json
+
+        request = make(saved='{"coins":7}', saved_taken=1_700_000_000_123, save_url=self.URL)
+        again = StartRequest.from_json(json.loads(request.to_json()))
+        assert (again.saved, again.saved_taken, again.save_url) == ('{"coins":7}', 1_700_000_000_123, self.URL)
+
+    def test_a_request_without_them_is_as_it_always_was(self):
+        import json
+
+        body = json.loads(make().to_json())
+        assert "saved" not in body and "saved_taken" not in body and "save_url" not in body
+        again = StartRequest.from_json(body)
+        assert (again.saved, again.saved_taken, again.save_url) == (None, 0, None)
+
+    def test_a_request_of_an_older_site_is_still_understood(self):
+        body = {"bot_id": BOT, "owner": OWNER, "code": CODE, "token": TOKEN, "files": []}  # none of the new names
+        assert StartRequest.from_json(body).saved is None
+
+    def test_the_repr_has_neither_the_values_nor_the_address(self):
+        text = repr(make(saved='{"password":"hunter2"}', save_url=self.URL))
+        assert "hunter2" not in text and "scratch.example" not in text
+
+    @pytest.mark.parametrize(
+        "extra",
+        [
+            {"saved": 5},
+            {"saved": ["a"]},
+            {"saved": {"a": 1}},
+            {"save_url": 5},
+            {"save_url": ["x"]},
+            {"saved_taken": "5"},
+            {"saved_taken": 5.5},
+            {"saved_taken": True},
+            {"saved_taken": None},
+        ],
+    )
+    def test_values_of_the_wrong_kind_are_refused_not_a_crash(self, extra):
+        body = {"bot_id": BOT, "owner": OWNER, "code": CODE, "token": TOKEN, "files": [], **extra}
+        with pytest.raises(Refused):
+            StartRequest.from_json(body)
+
+    def test_a_time_before_1970_is_taken_as_never(self):
+        body = {"bot_id": BOT, "owner": OWNER, "code": CODE, "token": TOKEN, "files": [], "saved_taken": -5}
+        assert StartRequest.from_json(body).saved_taken == 0
+
+    def test_what_is_too_long_is_refused_and_what_fits_is_not(self):
+        validate_start(make(saved="x" * (saved.MAX_CHARS * 6)), settings)
+        with pytest.raises(Refused):
+            validate_start(make(saved="x" * (saved.MAX_CHARS * 6 + 1)), settings)
+
+    def test_the_address_is_this_one_path_for_this_one_bot(self):
+        assert save_path(BOT) == f"/api/runner/saved/{BOT}"
+
+    @pytest.mark.parametrize(
+        "url",
+        [
+            f"https://scratch.fluxer.my{save_path(BOT)}",
+            f"https://scratch.example:8443{save_path(BOT)}",
+            f"https://sub.scratch.example{save_path(BOT)}",
+            f"http://localhost{save_path(BOT)}",
+            f"http://localhost:8000{save_path(BOT)}",
+            f"http://127.0.0.1:8000{save_path(BOT)}",
+            f"http://[::1]:8000{save_path(BOT)}",
+        ],
+    )
+    def test_the_addresses_the_runner_will_send_to(self, url):
+        assert valid_save_url(url, BOT)
+
+    @pytest.mark.parametrize(
+        "url",
+        [
+            None,
+            "",
+            5,
+            "scratch.example/api/runner/saved/" + BOT,  # no scheme
+            "//scratch.example" + save_path(BOT),
+            "ftp://scratch.example" + save_path(BOT),
+            "file:///etc/passwd",
+            "http://scratch.example" + save_path(BOT),  # plain http is for the computer's own address only
+            "http://localhost.evil.example" + save_path(BOT),
+            "https://scratch.example" + save_path("c3" * 16),  # another bot's
+            "https://scratch.example" + save_path(BOT) + "/",
+            "https://scratch.example" + save_path(BOT) + "/x",
+            "https://scratch.example" + save_path(BOT) + "?a=1",
+            "https://scratch.example" + save_path(BOT) + "#x",
+            "https://scratch.example/api/runner/saved/",
+            "https://scratch.example/",
+            "https://scratch.example/steal",
+            "https://scratch.example/v1/runs/" + BOT,
+            "https://user@scratch.example" + save_path(BOT),
+            "https://user:pass@scratch.example" + save_path(BOT),
+            "https://scratch.example:notaport" + save_path(BOT),
+            "https://scratch.example:99999" + save_path(BOT),
+            "https://" + save_path(BOT),
+            "https://scratch.example" + save_path(BOT) + "\n",
+            "https://scratch.example" + save_path(BOT) + " ",
+            " https://scratch.example" + save_path(BOT),
+            "https://scratch.example" + save_path(BOT) + "\x00",
+            "https://scratch.example/%2e%2e" + save_path(BOT),
+            "https://scratch.example" + save_path(BOT.upper()),
+            "https://" + "a" * 300 + ".example" + save_path(BOT),
+        ],
+    )
+    def test_the_addresses_it_will_not(self, url):
+        assert not valid_save_url(url, BOT)

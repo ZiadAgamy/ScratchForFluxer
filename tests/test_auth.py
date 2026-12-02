@@ -17,7 +17,7 @@ from scratch_fluxer import config, deps
 from scratch_fluxer.db import _call_with_session
 from scratch_fluxer.models import User
 
-API = "https://api.fluxer.app/v1"
+API = "https://api.fluxer.com/v1"
 TOKEN_URL = f"{API}/oauth2/token"
 USERINFO_URL = f"{API}/oauth2/userinfo"
 REVOKE_URL = f"{API}/oauth2/token/revoke"
@@ -58,7 +58,7 @@ def users():
 class TestLoginStart:
     def test_redirects_to_the_fluxer_consent_screen(self, client, fluxer):
         query, location = start_login(client)
-        assert location.startswith("https://api.fluxer.app/v1/oauth2/authorize?")
+        assert location.startswith("https://api.fluxer.com/v1/oauth2/authorize?")
         assert query["response_type"] == "code"
         assert query["client_id"] == "1111222233334444"
         assert query["redirect_uri"] == "http://testserver/auth/callback"

@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import logging
 import threading
+from typing import Any
 
 from ..config import Settings, get_settings
 from .clients import LocalRunner, OffRunner, RemoteRunner, RunnerClient
 from .manager import RunnerManager
+from .saving import DirectSink
 
 log = logging.getLogger("scratch_fluxer.runner")
 
@@ -15,10 +17,18 @@ _runner: RunnerClient | None = None
 _lock = threading.Lock()
 
 
+async def _keep_in_database(bot_id: str, values: dict[str, Any], taken_ms: int) -> None:
+    """What a bot remembers, for a runner inside this process: it goes straight into the database."""
+    from .. import saved_store  # imported here: a runner service that is a process of its own never needs the database
+    from ..db import db_run
+
+    await db_run(saved_store.keep, bot_id, values, taken_ms)
+
+
 def build(settings: Settings) -> RunnerClient:
     mode = settings.runner_effective_mode
     if mode == "local":
-        return LocalRunner(RunnerManager(settings))
+        return LocalRunner(RunnerManager(settings, saved_sink=DirectSink(_keep_in_database)))
     if mode == "remote":
         assert settings.runner_url and settings.runner_secret  # runner_effective_mode checked both
         return RemoteRunner(settings.runner_url, settings.runner_secret)

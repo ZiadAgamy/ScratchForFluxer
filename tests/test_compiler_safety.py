@@ -109,6 +109,8 @@ class TestTextStaysText:
         "sff_dm_author",
         "sff_send_embed",
         "sff_reply_embed",
+        "sff_send_embed_channel",
+        "sff_reply_to_message",
         "sff_send_channel",
     ]
 

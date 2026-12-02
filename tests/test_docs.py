@@ -90,7 +90,7 @@ class TestWhatItSays:
 
     def test_the_invite_link_is_the_one_fluxer_documents(self, page):
         assert (
-            "https://fluxer.app/oauth2/authorize?client_id=YOUR_APPLICATION_ID&amp;scope=bot&amp;permissions=68608"
+            "https://fluxer.com/oauth2/authorize?client_id=YOUR_APPLICATION_ID&amp;scope=bot&amp;permissions=68608"
             in page
         )
 
@@ -214,3 +214,40 @@ def test_the_guide_explains_block_search(page):
 def test_the_guide_explains_the_emoji_picker(page):
     assert 'id="emoji-picker"' in page
     assert "&lt;:party:123456789&gt;" in page or "<:party:123456789>" in page
+
+
+class TestRememberingVariables:
+    def test_the_section_is_on_the_page_and_in_the_menu(self, page):
+        assert 'id="remember"' in page and 'href="#remember"' in page
+        assert "Remember variables between runs" in page
+
+    def test_it_says_what_the_limits_really_are(self, page):
+        from scratch_fluxer import saved
+
+        assert f"{saved.MAX_VARIABLES} variables" in page
+        assert f"{saved.MAX_CHARS:,} characters" in page
+
+    def test_it_names_the_file_a_downloaded_bot_keeps_and_the_tab_that_shows_the_values(self, page):
+        from scratch_fluxer import saved
+
+        assert saved.FILE_NAME in page
+        assert "Saved variables" in page and "Forget all" in page
+
+    def test_the_questions_no_longer_say_that_nothing_is_remembered(self, page):
+        assert "Only while the bot runs" not in page
+        assert "Yes, when you ask for it" in page
+
+    def test_the_block_it_talks_about_is_in_the_reference(self, page):
+        assert "remember" in page and "even after the bot restarts" in page
+
+
+def test_the_privacy_page_says_what_a_bot_remembers_and_how_to_remove_it(client):
+    text = client.get("/privacy").text
+    assert "remember" in text and "250,000 characters" in text
+    assert "remembered value" in text  # in the list of what deleting your data removes
+
+
+def test_the_readme_in_the_zip_names_the_saved_file():
+    from scratch_fluxer import saved
+
+    assert saved.FILE_NAME in README

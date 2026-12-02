@@ -8,6 +8,11 @@ from blocks import block, command, on_join, on_message, on_ready, reply, show, w
 from scratch_fluxer import codecheck
 from scratch_fluxer.compiler import HELPER_ORDER, HELPERS, compile_workspace, default_workspace
 
+SAVED_FILES = (
+    'SAVED_FILE = Path(__file__).parent / "saved_variables.json"\n'
+    'SAVED_TEMP = Path(__file__).parent / "saved_variables_temp.json"\n'
+    "SAVE_WARNED = []\n\n\n"
+)
 LOGIN = 'bot.run(os.environ["FLUXER_TOKEN"])\n'
 HEAD = "import os\n\nimport fluxer\n\nbot = fluxer.Bot(command_prefix='!', intents=fluxer.Intents.default())\n\n"
 
@@ -48,6 +53,11 @@ class TestWhatIsAccepted:
     @pytest.mark.parametrize("name", HELPER_ORDER)
     def test_every_helper(self, name):
         source, modules = helper_with_what_it_needs(name)
+        if "pathlib" in modules:  # the helpers of remembered variables work with the two files next to the bot
+            source = SAVED_FILES + source
+            modules = tuple(module for module in modules if module != "pathlib")
+            codecheck.check(wrap(source, *modules).replace("import os\n", "import os\nfrom pathlib import Path\n", 1))
+            return
         codecheck.check(wrap(source, *modules))
 
     def test_files_are_reached_through_the_assets_folder_by_a_fixed_name(self):

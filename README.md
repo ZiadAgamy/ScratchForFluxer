@@ -84,7 +84,7 @@ The site only requests the `identify` scope, which provides your ID, name, and a
 
 ## 3. Connect a self-hosted Fluxer
 
-If you host Fluxer yourself, the site needs your instance’s service URLs. By default, it points to the public Fluxer. See [Fluxer’s self-hosting guide](https://docs.fluxer.app/self-hosting) for the server setup.
+If you host Fluxer yourself, the site needs your instance’s service URLs. By default, it points to the public Fluxer. See [Fluxer’s self-hosting guide](https://docs.fluxer.com/operator/) for the server setup.
 
 1. Open `https://YOUR-FLUXER-HOST/.well-known/fluxer`. It lists the addresses of your instance (API, web app, media, OAuth2).
 2. Put them in your settings (`.env` or your host's environment variables):
@@ -172,6 +172,7 @@ The settings are environment variables. Use [`.env.example`](.env.example) as a 
 | `MAX_BOTS_PER_USER` | 10 | Bots one person can add |
 | `CONTACT_URL` | none | Shown on the privacy page (`mailto:` or a link) |
 | `COMMUNITY_URL` | this project's server | The community link in the footer. Empty hides it |
+| `SHOW_PARTNERSHIP_TEXT` | `false` | `true` shows the FluxerHost partnership of the official site: a pop-up after someone downloads their code, a footer link and the `/fluxerhost` page. Off, nothing is shown and `/fluxerhost` answers "page not found" (so your fork doesn't carry it) |
 
 ---
 
@@ -227,9 +228,9 @@ Each block is described once in `catalogue.py`. The editor, compiler, landing pa
 | Guide for beginners | <https://scratch.fluxer.my/docs> |
 | Source code | <https://github.com/ZiadAgamy/ScratchForFluxer> |
 | Community server | <https://fluxer.gg/oHy1OzcO> |
-| Fluxer | <https://fluxer.app> |
-| Fluxer docs | <https://docs.fluxer.app> |
-| Self-hosting Fluxer | <https://docs.fluxer.app/self-hosting> |
+| Fluxer | <https://fluxer.com> |
+| Fluxer docs | <https://docs.fluxer.com> |
+| Self-hosting Fluxer | <https://docs.fluxer.com/operator/> |
 | fluxer.py (the bot library) | <https://github.com/akarealemil/fluxer.py> |
 | Blockly | <https://github.com/google/blockly> |
 | Phosphor icons | <https://phosphoricons.com> |

@@ -16,9 +16,12 @@ def test_every_entry_is_well_formed():
         datetime.date.fromisoformat(entry["date"])
         assert entry["title"].strip() and entry["summary"].strip()
         assert entry["changes"], entry["title"]
-        for kind, text in entry["changes"]:
+        for change in entry["changes"]:
+            assert len(change) in (2, 3), change
+            kind, text = change[0], change[1]
             assert kind in changelog.KINDS, (entry["title"], kind)
             assert text.strip() and "<" not in text and ">" not in text
+            assert len(change) == 2 or change[2] == changelog.PARTNERSHIP, change
 
 
 def test_entries_are_newest_first_and_only_the_first_is_latest():
@@ -29,7 +32,7 @@ def test_entries_are_newest_first_and_only_the_first_is_latest():
 
 
 def test_dates_are_written_out():
-    assert changelog.entries()[0]["pretty"] == "19 November 2026"
+    assert changelog.entries()[0]["pretty"] == "1 December 2026"
     assert re.fullmatch(r"\d{1,2} [A-Z][a-z]+ \d{4}", changelog.entries()[-1]["pretty"])
 
 
@@ -88,7 +91,7 @@ class TestThePage:
 
 
 def test_the_changelog_never_names_the_old_host():
-    blob = " ".join(e["title"] + e["summary"] + " ".join(t for _k, t in e["changes"]) for e in changelog.ENTRIES)
+    blob = " ".join(e["title"] + e["summary"] + " ".join(change[1] for change in e["changes"]) for e in changelog.ENTRIES)
     assert "wispbyte" not in blob.lower()
 
 

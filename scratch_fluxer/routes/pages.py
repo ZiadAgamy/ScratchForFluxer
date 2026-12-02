@@ -4,10 +4,10 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import JSONResponse, RedirectResponse, Response
 
-from .. import __version__, changelog, guide, store
+from .. import __version__, changelog, guide, saved, store
 from ..compiler import RESERVED_NAMES, compile_workspace, default_workspace
 from ..config import get_settings
 from ..content import CATEGORIES, DEMO, HOW_IT_WORKS, SAFETY
@@ -64,6 +64,8 @@ async def docs(request: Request) -> Response:
             "limits": store.limits(settings),
             "sample_code": compile_workspace(default_workspace()).code.rstrip(),
             "max_bots": settings.max_bots_per_user,
+            "saved_max_variables": saved.MAX_VARIABLES,
+            "saved_max_chars": saved.MAX_CHARS,
             "site": get_settings().public_base_url or str(request.base_url).rstrip("/"),
             **_public(request, "/docs"),
         },
@@ -72,13 +74,24 @@ async def docs(request: Request) -> Response:
 
 @router.get("/changelog", include_in_schema=False)
 async def changelog_page(request: Request) -> Response:
-    """Everything new on the site, by date."""
+    """Everything new on the site, by date. Lines about the FluxerHost partnership only show where the partnership does."""
     await current_user(request)
+    shown = get_settings().show_partnership_text
     return render(
         request,
         "changelog.html",
-        {"page": "changelog", "groups": changelog.by_date(), **_public(request, "/changelog")},
+        {"page": "changelog", "groups": changelog.by_date(partnership=shown), **_public(request, "/changelog")},
     )
+
+
+@router.get("/fluxerhost", include_in_schema=False)
+async def fluxerhost(request: Request) -> Response:
+    """How the runner works through FluxerHost. A site that doesn't show the partnership (SHOW_PARTNERSHIP_TEXT is off,
+    which is the default) has no such page: it answers exactly like any other address that isn't there."""
+    if not get_settings().show_partnership_text:
+        raise HTTPException(status_code=404)
+    await current_user(request)
+    return render(request, "fluxerhost.html", {"page": "fluxerhost", **_public(request, "/fluxerhost")})
 
 
 @router.get("/privacy", include_in_schema=False)

@@ -344,6 +344,22 @@ STATEMENT_CASES = [
         id="reply with an embed",
     ),
     pytest.param(
+        "ready",
+        [block("sff_send_embed_channel", inputs={"TITLE": "Rules", "TEXT": "Be kind.", "CHANNEL": "123456789012345678"})],
+        [
+            'channel = await bot.fetch_channel("123456789012345678")',
+            'embed = fluxer.Embed(title="Rules", description="Be kind.", color=0x176DFF)',
+            "await channel.send(embed=embed)",
+        ],
+        id="send an embed to a channel by id",
+    ),
+    pytest.param(
+        "ready",
+        [block("sff_reply_to_message", inputs={"ID": "111", "CHANNEL": "222", "TEXT": "Again"})],
+        ['await reply_to_message("222", "111", "Again")'],
+        id="reply to a message by id",
+    ),
+    pytest.param(
         "message", [block("sff_react", fields={"EMOJI": "👍"})], ['await message.add_reaction("👍")'], id="react"
     ),
     pytest.param("message", [block("sff_delete_message")], ["await message.delete()"], id="delete the message"),

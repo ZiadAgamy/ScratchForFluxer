@@ -21,13 +21,14 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
-from .. import store
+from .. import saved_store, store
+from ..config import get_settings
 from ..db import db_run
 from ..deps import AuthUser, get_vault, require_csrf, require_user, user_rate_limit
 from ..models import Asset, Bot, utcnow
 from ..runner import service
 from ..runner.clients import OFF_MESSAGE
-from ..runner.protocol import RUN_ID_RE, RunnerError, StartRequest
+from ..runner.protocol import RUN_ID_RE, RunnerError, StartRequest, save_path
 from ..security import TokenVault
 from .. import access as acl
 
@@ -81,8 +82,21 @@ def _prepare(db: Session, user_id: str, bot_id: str) -> tuple[StartRequest, str]
     if used:
         rows = db.execute(select(Asset.name, Asset.data).where(Asset.bot_id == bot.id, Asset.name.in_(used))).all()
         files = [(row.name, bytes(row.data)) for row in rows]
+    # What the bot remembered the last time it ran, and where the runner sends the new values (this site's own address).
+    remembered, taken = saved_store.read_for_start(db, bot.id)
+    base = get_settings().public_base_url
     # A run counts against the bot's owner (the runner limits how many bots one person runs), whoever pressed Run.
-    return StartRequest(bot_id=bot.id, owner=bot.user_id, code=loaded.compiled.code, token=token, files=files), saved
+    request = StartRequest(
+        bot_id=bot.id,
+        owner=bot.user_id,
+        code=loaded.compiled.code,
+        token=token,
+        files=files,
+        saved=remembered,
+        saved_taken=taken,
+        save_url=f"{base.rstrip('/')}{save_path(bot.id)}" if base else None,
+    )
+    return request, saved
 
 
 def _may_run(db: Session, user_id: str, bot_id: str) -> str:

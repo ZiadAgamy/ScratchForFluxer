@@ -5,6 +5,7 @@
 * ``Asset`` — a file (image, JSON, text…) attached to a bot, usable from blocks.
 * ``BotInvite`` — a link the owner can send so somebody else can work on a bot (only a hash of the link is kept).
 * ``BotMember`` — a person who joined through an invite, with the things the owner let them do.
+* ``BotData`` — what a bot remembers between runs (the variables its “remember” blocks name), as JSON.
 """
 
 from __future__ import annotations
@@ -13,6 +14,7 @@ import uuid
 from datetime import datetime, timezone
 
 from sqlalchemy import (
+    BigInteger,
     Boolean,
     DateTime,
     ForeignKey,
@@ -102,6 +104,9 @@ class Bot(Base):
     members: Mapped[list[BotMember]] = relationship(
         back_populates="bot", cascade="all, delete-orphan", passive_deletes=True
     )
+    remembered: Mapped[BotData | None] = relationship(
+        back_populates="bot", cascade="all, delete-orphan", passive_deletes=True, uselist=False
+    )
 
 
 class Asset(Base):
@@ -160,3 +165,19 @@ class BotMember(Base):
 
     bot: Mapped[Bot] = relationship(back_populates="members")
     user: Mapped[User] = relationship(back_populates="memberships")
+
+
+class BotData(Base):
+    """What a bot remembers between runs: the values of the variables its “remember” blocks name, written as JSON by
+    ``saved.dumps``. The runner sends them while the bot runs and when it stops, and takes them back when it starts."""
+
+    __tablename__ = "bot_data"
+
+    bot_id: Mapped[str] = mapped_column(ForeignKey("bots.id", ondelete="CASCADE"), primary_key=True)
+    data: Mapped[str] = mapped_column(Text, default="{}")
+    #: When the runner read the values from the bot (its clock, in milliseconds). A copy that was read earlier than the
+    #: one stored here is old news and is not kept, so a late call can never put old values back.
+    taken_ms: Mapped[int] = mapped_column(BigInteger, default=0)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+    bot: Mapped[Bot] = relationship(back_populates="remembered")

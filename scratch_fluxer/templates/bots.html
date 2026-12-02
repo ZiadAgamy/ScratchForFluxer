@@ -2,8 +2,13 @@
 {% from "partials/macros.html" import icon %}
 {% block title %}My bots - {{ app_name }}{% endblock %}
 {% block robots %}noindex,nofollow{% endblock %}
+{#- On a site that shows the FluxerHost partnership, the little astronaut says hello to astromahdi, who runs it. -#}
+{% set fh_greeting = show_partnership and user and (user.username | lower) == "astromahdi" %}
 {% block head %}
   <link rel="stylesheet" href="{{ static('css/bots.css') }}">
+  {%- if fh_greeting %}
+  <link rel="stylesheet" href="{{ static('css/fluxerhost.css') }}">
+  {%- endif %}
 {% endblock %}
 
 {% block content %}
@@ -145,8 +150,14 @@
     </div>
   </form>
 </dialog>
+{%- if fh_greeting %}
+{% include "partials/fluxerhost_egg.html" %}
+{%- endif %}
 {% endblock %}
 
 {% block scripts %}
   <script src="{{ static('js/bots.js') }}" defer></script>
+  {%- if fh_greeting %}
+  <script src="{{ static('js/fluxerhost.js') }}" defer></script>
+  {%- endif %}
 {% endblock %}

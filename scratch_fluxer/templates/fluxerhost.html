@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import icon, social %}
+{% block title %}FluxerHost - {{ app_name }}{% endblock %}
+{% block description %}FluxerHost gives free bot hosting for Fluxer bots, and it runs the runner behind {{ app_name }}. See what happens when you press Run, and how to host your own bot.{% endblock %}
+{% block meta %}{{ social(app_name, "FluxerHost - " ~ app_name, "FluxerHost gives free bot hosting for Fluxer bots, and it runs the runner behind " ~ app_name ~ ". See what happens when you press Run, and how to host your own bot.", og_image, canonical) }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ static('css/fluxerhost.css') }}">{% endblock %}
+
+{#- The name is written as text: "Fluxer" in white and "Host" in pistachio. -#}
+{% macro mark(tap=false) -%}
+<span class="fh-mark"{% if tap %} data-egg-tap{% endif %}>Fluxer<span class="fh-mark-host">Host</span></span>
+{%- endmacro %}
+
+{% block content %}
+<div class="fh" data-page="fluxerhost">
+
+  {#- ============================================================ top -#}
+  <section class="fh-hero">
+    <div class="container">
+      <div class="fh-hero-inner">
+        <p class="fh-chip">{{ icon("handshake") }}<span>{{ app_name }} + {{ mark() }}</span></p>
+        <h1>Keep your bot online with {{ mark(tap=true) }}</h1>
+        <p class="fh-lead">FluxerHost gives free bot hosting, so the bot you build here can keep running when your computer is off. It also runs the <strong>runner</strong> behind {{ app_name }}, the part that starts your bot when you press <strong>Run</strong>.</p>
+        <div class="fh-actions">
+          <a class="btn btn-lg fh-btn" href="https://fluxer.host" target="_blank" rel="noopener noreferrer"><span>Try FluxerHost</span>{{ icon("arrow-up-right") }}</a>
+          <a class="btn btn-lg fh-btn-ghost" href="#how"><span>How Run works</span>{{ icon("arrow-down") }}</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  {#- ============================================================ how Run works -#}
+  <section class="fh-section" id="how" aria-labelledby="fh-how-title">
+    <div class="container">
+      <h2 id="fh-how-title">What happens when you press Run</h2>
+      <p class="fh-intro">A website like this one answers a request and is done, so it can't keep a bot running for hours. That job belongs to a separate small service called the <strong>runner</strong>, and the runner lives on {{ mark() }}.</p>
+      <ol class="fh-flow">
+        <li class="fh-step">
+          {{ icon("puzzle-piece") }}
+          <h3>You build</h3>
+          <p>You snap blocks together. The editor writes real Python from them as you go, and the Python tab shows it.</p>
+        </li>
+        <li class="fh-step">
+          {{ icon("play") }}
+          <h3>You press Run</h3>
+          <p>{{ app_name }} checks your code and asks the runner to start your bot. Every request is signed with a secret only the site and the runner know, so nobody else can give the runner orders.</p>
+        </li>
+        <li class="fh-step is-host">
+          {{ icon("hard-drives") }}
+          <span class="fh-tag">On FluxerHost</span>
+          <h3>The runner starts it</h3>
+          <p>The runner starts your bot in its own process and its own folder, away from everyone else's bots, and keeps an eye on it while it runs.</p>
+        </li>
+        <li class="fh-step">
+          {{ icon("rocket-launch") }}
+          <h3>Your bot is online</h3>
+          <p>The bot connects to Fluxer with the token you added and answers in your community. What it prints shows up in the editor's console.</p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  {#- ============================================================ what the runner does -#}
+  <section class="fh-section" aria-labelledby="fh-does-title">
+    <div class="container">
+      <h2 id="fh-does-title">What the runner takes care of</h2>
+      <p class="fh-intro">You never have to set any of this up. It is what pressing <strong>Run</strong> gives you.</p>
+      <ul class="fh-grid">
+        <li>{{ icon("play-circle") }}<strong>Start, restart and stop</strong><span>The buttons in the editor control your bot. Restart stops it and starts it again with your latest blocks.</span></li>
+        <li>{{ icon("terminal-window") }}<strong>A live console</strong><span>The lines your bot prints, and its warnings and errors, show up in the editor while it runs.</span></li>
+        <li>{{ icon("shield-check") }}<strong>Limits that keep it fair</strong><span>Each bot gets limits on memory, processor time, files and output, so one bot can't slow the others down. You can run a couple of bots at once.</span></li>
+        <li>{{ icon("lock") }}<strong>Your token stays private</strong><span>It is encrypted before it is stored, never sent back to your browser, and goes to the runner over HTTPS. The runner keeps it in memory only while your bot runs.</span></li>
+        <li>{{ icon("database") }}<strong>Remembers what you ask it to</strong><span>Variables you mark with the <em>remember</em> block keep their value, even after the bot stops and runs again.</span></li>
+      </ul>
+    </div>
+  </section>
+
+  {#- ============================================================ host your own -#}
+  <section class="fh-section" id="host-your-own" aria-labelledby="fh-own-title">
+    <div class="container">
+      <div class="fh-own">
+        <div>
+          <h2 id="fh-own-title">Host your own Fluxer bot on {{ mark() }}</h2>
+          <p>Pressing <strong>Run</strong> is for building and trying your bot. When you want it online all day, take your code with you and run it on FluxerHost, which gives free bot hosting.</p>
+          <ol class="fh-todo">
+            <li><span><strong>Download your code.</strong> In the editor open <strong>Get code</strong> and choose <em>Folder with your files</em>, or just <em>Python file</em>.</span></li>
+            <li><span><strong>Set up your bot on FluxerHost.</strong> Go to <a href="https://fluxer.host" target="_blank" rel="noopener noreferrer">fluxer.host</a>. FluxerHost has its own guide for starting a bot.</span></li>
+            <li><span><strong>Upload the files and start it.</strong> Upload <code>main.py</code> and <code>requirements.txt</code> (and the <code>assets</code> folder, if you have one), then start <code>main.py</code>.</span></li>
+            <li><span><strong>Give it your token.</strong> The code reads the token from an environment variable called <code>FLUXER_TOKEN</code>. It is never inside the files you download, so keep it private.</span></li>
+          </ol>
+          <p>Does your bot use the <em>remember</em> block? It keeps its values in <code>saved_variables.json</code> next to <code>main.py</code>, so keep that folder between runs. The <a href="/docs#run-yourself">guide</a> has more about running a bot yourself.</p>
+        </div>
+        <pre class="fh-files" aria-label="What is in the folder you download"><b>bot.zip</b>
+├─ <b>main.py</b>            your Python
+├─ <b>requirements.txt</b>   what it needs
+├─ <b>README.txt</b>         how to run it
+└─ <b>assets/</b>            your files</pre>
+      </div>
+
+      <div class="fh-thanks">
+        <p>{{ app_name }} uses FluxerHost too. :)</p>
+        <a class="btn fh-btn" href="https://fluxer.host" target="_blank" rel="noopener noreferrer"><span>Try FluxerHost</span>{{ icon("arrow-up-right") }}</a>
+      </div>
+      <p class="fh-fine">FluxerHost is a separate service from {{ app_name }}. Its plans, limits and rules are its own, so check <a href="https://fluxer.host" target="_blank" rel="noopener noreferrer">fluxer.host</a> for the details.</p>
+    </div>
+  </section>
+</div>
+{% include "partials/fluxerhost_egg.html" %}
+{% endblock %}
+
+{% block scripts %}<script src="{{ static('js/fluxerhost.js') }}" defer></script>{% endblock %}

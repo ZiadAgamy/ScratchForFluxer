@@ -38,6 +38,10 @@ To run it on your own computer:
        $env:FLUXER_TOKEN="paste your token here"; python main.py
 
 Keep your token private. Anyone who has it can control your bot, so never put it in a file you share or upload.
+
+If your bot uses the "remember" block, it keeps what it remembers in a file called saved_variables.json, next to
+main.py. Keep that file between runs (a host that wipes this folder every time the bot starts also wipes the values),
+and delete it when you want the bot to start over.
 """
 
 _UNSAFE = re.compile(r"[^A-Za-z0-9._-]+")

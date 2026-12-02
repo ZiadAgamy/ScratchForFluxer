@@ -27,7 +27,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from . import assets as assetlib
-from . import catalogue, codecheck, embeds, helpers_manage
+from . import catalogue, codecheck, embeds, helpers_manage, saved
 
 log = logging.getLogger("scratch_fluxer.compiler")
 
@@ -42,6 +42,23 @@ MAX_CODE = 400_000
 MAX_NUMBER = 10**15  # the biggest number a number box may hold (bigger ones can't be written back exactly anyway)
 MAX_LOOP_NESTING = 15  # Python refuses a file with more than 20 loops inside each other
 MAX_MESSAGES = 200  # errors and warnings kept (each kind) so a damaged workspace can't produce a huge reply
+MAX_REMEMBERED = saved.MAX_VARIABLES  # variables the "remember" blocks may keep
+#: Blocks that are settings of the whole bot, lying on their own outside every script.
+SETTING_TYPES = frozenset({"sff_remember"})
+#: The blocks that give a variable or a list a new value, and the field that says which one. After each of them the
+#: variables a "remember" block keeps are saved (see ``Generator.keep_after``).
+CHANGES_VARIABLE = {
+    "sff_set_variable": "VAR",
+    "sff_change_variable": "VAR",
+    "sff_send_here_save_id": "VAR",
+    "sff_send_channel_save_id": "VAR",
+    "sff_json_load": "VAR",
+    "sff_for_each": "VAR",
+    "sff_list_add": "LIST",
+    "sff_list_delete": "LIST",
+    "sff_list_clear": "LIST",
+    "sff_list_set": "LIST",
+}
 JOIN_AS_LIST_FROM = 12  # a join of more pieces than this is written as "".join([...]) so the code stays flat
 
 # --------------------------------------------------------------------------------------------- precedence
@@ -62,6 +79,7 @@ GENERATED_NAMES = frozenset(
         "time",
         "STARTED",
         "edit_message",
+        "reply_to_message",
         "delete_message",
         "ping_ms",
         "uptime_seconds",
@@ -75,6 +93,13 @@ GENERATED_NAMES = frozenset(
         "SCHEDULE_TASKS",
         "zoneinfo",
         "as_id",
+        "SAVED_FILE",
+        "SAVED_TEMP",
+        "SAVE_WARNED",
+        "recall_variables",
+        "remember_variables",
+        "keep_variables",
+        "remembered",
         "moderate",
         "has_role",
         "reaction_matches",
@@ -456,6 +481,59 @@ def start_schedules(jobs):
         print("Edit failed. The bot can only edit its own messages. Check the channel ID and the message ID.")
 ''',
     },
+    "recall_variables": {
+        "imports": ("json", "pathlib"),
+        "needs": (),
+        "source": '''def recall_variables(plain, lists):
+    """What the bot remembered the last time it ran: a number or text for each name in `plain`, a list for each in `lists`."""
+    try:
+        saved = json.loads(SAVED_FILE.read_text(encoding="utf-8"))
+    except Exception:
+        return {}
+    found = {}
+    if isinstance(saved, dict):
+        for name in plain:
+            if name in saved and isinstance(saved[name], (int, float, str)):
+                found[name] = saved[name]
+        for name in lists:
+            if name in saved and isinstance(saved[name], list):
+                found[name] = saved[name]
+    return found
+''',
+    },
+    "remember_variables": {
+        "imports": ("json", "pathlib"),
+        "needs": (),
+        "source": '''def remember_variables(values):
+    """Keep the values of the remembered variables in a file next to the bot. A problem is printed once, never a crash."""
+    try:
+        text = json.dumps(values, allow_nan=False)
+        if len(text) <= 250000:
+            SAVED_TEMP.write_text(text, encoding="utf-8")
+            SAVED_TEMP.replace(SAVED_FILE)
+            return
+    except Exception:
+        pass
+    if not SAVE_WARNED:
+        SAVE_WARNED.append(True)
+        print("The bot could not remember its variables. It may be keeping too much (the limit is 250,000 characters).")
+''',
+    },
+    "reply_to_message": {
+        "imports": (),
+        "needs": ("as_id",),
+        "source": '''async def reply_to_message(channel_id, message_id, text):
+    """Reply to one message by its IDs. It can be one of the bot's own. A problem is printed, never a crash."""
+    if not as_id(channel_id) or not as_id(message_id):
+        print("Reply failed. Give the channel ID and the message ID.")
+        return
+    try:
+        message = await bot.fetch_message(str(as_id(channel_id)), str(as_id(message_id)))
+        await message.reply(str(text))
+    except Exception:
+        print("Reply failed. Check the channel ID and the message ID, and that the bot can see that channel.")
+''',
+    },
     "delete_message": {
         "imports": (),
         "needs": ("as_id",),
@@ -587,12 +665,15 @@ HELPER_ORDER = [
     "has_role",
     "moderate",
     "edit_message",
+    "reply_to_message",
     "delete_message",
     "ping_ms",
     "uptime_seconds",
     "uptime_text",
     "send_webhook",
     "update_presence",
+    "recall_variables",
+    "remember_variables",
     *helpers_manage.ORDER,
 ]
 
@@ -971,6 +1052,8 @@ class Generator:
         self.variables: dict[str, dict[str, str]] = {}
         self.idents: dict[str, str] = {}  # variable id -> python name
         self.used_vars: dict[str, str] = {}  # python name -> kind, for the variables the blocks actually use
+        self.remembered: dict[str, str] = {}  # python name -> kind, for the variables a "remember" block keeps
+        self.keeps = False  # a block that changes a remembered variable was written
         self.imports: set[str] = set()
         self.helpers: set[str] = set()
         self.uses_assets = False
@@ -1023,8 +1106,8 @@ class Generator:
             self.idents[var_id] = ident
         self.variable_names = set(self.idents.values())
 
-    def resolve_variable(self, node: Node, name: str, kinds: list[str]) -> tuple[str, str]:
-        """(python name, kind) for a variable field, or a placeholder name if the field points at nothing."""
+    def _variable_of(self, node: Node, name: str) -> tuple[str | None, dict[str, str] | None]:
+        """(id, details) of the variable a block's variable field points at, or (None, None)."""
         raw = node.fields.get(name)
         var_id = raw.get("id") if isinstance(raw, dict) else None
         info = self.variables.get(var_id) if isinstance(var_id, str) else None
@@ -1034,6 +1117,13 @@ class Generator:
                     var_id, info = key, candidate
                     break
         if info is None or not isinstance(var_id, str):
+            return None, None
+        return var_id, info
+
+    def resolve_variable(self, node: Node, name: str, kinds: list[str]) -> tuple[str, str]:
+        """(python name, kind) for a variable field, or a placeholder name if the field points at nothing."""
+        var_id, info = self._variable_of(node, name)
+        if info is None or var_id is None:
             self.error("Pick a variable in this block.", node)
             self.used_vars.setdefault("variable", "")  # a stand-in, so the code around the mistake stays readable
             return "variable", ""
@@ -1286,11 +1376,23 @@ class Generator:
                 elif self.check_needs(node, spec, ctx):
                     STATEMENTS[node.type](self, node, ctx, rows, indent, depth)
                     if len(rows) > start:
+                        self.keep_after(node, rows, indent)
                         rows.mark(node.id, start)
                     if spec["shape"] == "cap" and node.next is not None:
                         self.warn("The blocks below this one never run, so they are left out.", node.next)
                         return
             node = node.next
+
+    def keep_after(self, node: Node, rows: Rows, indent: int) -> None:
+        """After a block that gives a remembered variable (or list) a new value, the values are saved."""
+        wanted = CHANGES_VARIABLE.get(node.type)
+        if wanted is None or not self.remembered:
+            return
+        var_id, _info = self._variable_of(node, wanted)
+        if var_id is not None and self.idents.get(var_id) in self.remembered:
+            self.need("remember_variables")
+            self.keeps = True
+            rows.add(indent, "keep_variables()")
 
     def body(
         self,
@@ -1528,6 +1630,9 @@ statement_template(
 )
 statement_template("sff_typing_channel", "channel = await bot.fetch_channel({CHANNEL})\nawait channel.trigger_typing()")
 statement_template("sff_edit_message", "await edit_message({CHANNEL}, {ID}, {TEXT})", "edit_message", "as_id")
+statement_template(
+    "sff_reply_to_message", "await reply_to_message({CHANNEL}, {ID}, {TEXT})", "reply_to_message", "as_id"
+)
 statement_template("sff_delete_message_by_id", "await delete_message({CHANNEL}, {ID})", "delete_message", "as_id")
 
 
@@ -1666,17 +1771,19 @@ def _write_embed(gen: Generator, node: Node, ctx: Context, rows: Rows, indent: i
     return files
 
 
-def _embed_statement(verb: str) -> StatementFn:
-    """An embed (a card), sent as a new message or as a reply."""
+def _embed_statement(verb: str, *, channel: bool = False) -> StatementFn:
+    """An embed (a card), sent as a new message or as a reply, or sent to a channel picked by its ID."""
 
     def write(gen: Generator, node: Node, ctx: Context, rows: Rows, indent: int, depth: int) -> None:
+        if channel:
+            rows.add(indent, f"channel = await bot.fetch_channel({gen.input(node, 'CHANNEL', ctx).code})")
         files = _write_embed(gen, node, ctx, rows, indent)
         sent = "embed=embed"
         if len(files) == 1:
             sent += f", file={files[0]}"
         elif files:
             sent += f", files=[{', '.join(files)}]"
-        rows.add(indent, f"await {ctx.message_var}.{verb}({sent})")
+        rows.add(indent, f"await {'channel' if channel else ctx.message_var}.{verb}({sent})")
 
     return write
 
@@ -1684,6 +1791,7 @@ def _embed_statement(verb: str) -> StatementFn:
 STATEMENTS["sff_console_log"] = _console_log
 STATEMENTS["sff_send_embed"] = _embed_statement("send")
 STATEMENTS["sff_reply_embed"] = _embed_statement("reply")
+STATEMENTS["sff_send_embed_channel"] = _embed_statement("send", channel=True)
 
 
 def _set_variable(gen: Generator, node: Node, ctx: Context, rows: Rows, indent: int, depth: int) -> None:
@@ -2298,6 +2406,32 @@ def _import_lines(gen: Generator) -> list[str]:
     return [*lines, "", "import fluxer"]
 
 
+def _restore_lines(remembered: Mapping[str, str]) -> list[str]:
+    """Give the remembered variables back the values they had when the bot last stopped."""
+    plain = [name for name, kind in remembered.items() if kind != "List"]
+    lists = [name for name, kind in remembered.items() if kind == "List"]
+    lines = [
+        "# Variables the bot remembers: what they were the last time it ran.",
+        f"remembered = recall_variables({_python_list(plain)}, {_python_list(lists)})",
+    ]
+    for name in remembered:
+        lines += [f"if {python_string(name)} in remembered:", f"    {name} = remembered[{python_string(name)}]"]
+    return lines
+
+
+def _keep_lines(remembered: Mapping[str, str]) -> list[str]:
+    pairs = ", ".join(f"{python_string(name)}: {name}" for name in remembered)
+    return [
+        "def keep_variables():",
+        '    """Save the variables the bot remembers, so they are still here the next time it runs."""',
+        f"    remember_variables({{{pairs}}})",
+    ]
+
+
+def _python_list(names: list[str]) -> str:
+    return "[" + ", ".join(python_string(name) for name in names) + "]"
+
+
 def compile_workspace(state: Any, *, assets: Mapping[str, str] | None = None) -> CompileResult:
     """The Python for a saved workspace. ``assets`` maps each uploaded file's name to its kind (image/json/text).
 
@@ -2321,7 +2455,12 @@ def _compile(state: Any, assets: Mapping[str, str] | None) -> CompileResult:
     setups = [node for node in top if node.enabled and node.type == "sff_bot_setup"]
     logins = [node for node in top if node.enabled and node.type == "sff_bot_login"]
     hats = [node for node in top if node.enabled and node.type in HAT_TYPES]
-    loose = [node for node in top if node.enabled and node.type not in HAT_TYPES | set(catalogue.LOCKED_TYPES)]
+    remembers = [node for node in top if node.enabled and node.type == "sff_remember"]
+    loose = [
+        node
+        for node in top
+        if node.enabled and node.type not in HAT_TYPES | set(catalogue.LOCKED_TYPES) | SETTING_TYPES
+    ]
     for extra in setups[1:]:
         gen.warn("Only one “create the bot” block is used. This one is ignored.", extra)
     for extra in logins[1:]:
@@ -2347,6 +2486,17 @@ def _compile(state: Any, assets: Mapping[str, str] | None) -> CompileResult:
         else:
             prefix = chosen
     gen.prefix = prefix
+
+    for node in sorted(remembers, key=lambda n: (n.y, n.x, n.id)):  # before the scripts: they save what is kept
+        ident, kind = gen.resolve_variable(node, "VAR", ["", "List"])
+        if ident in gen.remembered:
+            gen.warn(f"“{ident}” is already remembered by another block, so this one does nothing.", node)
+        elif len(gen.remembered) >= MAX_REMEMBERED:
+            gen.warn(f"A bot can remember {MAX_REMEMBERED} variables at most. This one is ignored.", node)
+        else:
+            gen.remembered[ident] = kind
+    if gen.remembered:
+        gen.need("recall_variables")
 
     scripts: list[Rows] = []
     for hat in sorted(hats, key=lambda n: (n.y, n.x, n.id)):  # top to bottom, as they are laid out in the editor
@@ -2397,11 +2547,20 @@ def _compile(state: Any, assets: Mapping[str, str] | None) -> CompileResult:
         )
     if gen.uses_assets:
         doc.add("stmt", _lines(['ASSETS = Path(__file__).parent / "assets"']))
+    if gen.remembered:
+        where = [f'SAVED_FILE = Path(__file__).parent / "{saved.FILE_NAME}"']
+        if gen.keeps:
+            where += [f'SAVED_TEMP = Path(__file__).parent / "{saved.TEMP_NAME}"', "SAVE_WARNED = []"]
+        doc.add("stmt", _lines(where))
     if gen.used_vars:
         doc.add("stmt", _lines([f"{name} = {'[]' if kind == 'List' else '0'}" for name, kind in gen.used_vars.items()]))
     for name in HELPER_ORDER:
         if name in needed:
             doc.add("def", _lines(HELPERS[name]["source"].rstrip("\n").split("\n")))
+    if gen.remembered:
+        doc.add("stmt", _lines(_restore_lines(gen.remembered)))
+        if gen.keeps:
+            doc.add("def", _lines(_keep_lines(gen.remembered)))
     for rows in scripts:
         doc.add("def", rows)
     doc.add("stmt", _lines(['bot.run(os.environ["FLUXER_TOKEN"])'], logins[0].id if logins else None))

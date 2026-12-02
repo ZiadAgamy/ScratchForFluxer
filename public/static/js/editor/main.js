@@ -12,6 +12,7 @@
   var canEdit = root.dataset.canEdit !== "no"; /* the server decides what each person may do; this only hides what would be refused */
   var canRun = root.dataset.canRun !== "no";
   var canSee = root.dataset.canConsole !== "no";
+  var canFiles = root.dataset.canFiles !== "no";
   var workspaceUrl = "/api/bots/" + encodeURIComponent(botId) + "/workspace";
   var saver = null;
   var latest = null;
@@ -103,6 +104,7 @@
     });
     E.store.set("tab", name);
     if (root.dataset.view !== "blocks" && root.dataset.view !== "console") showView(name);
+    E.bus.emit("tab:shown", name);
   }
 
   /* On a phone the editor shows one thing at a time: blocks, Python, files, problems or the console. */
@@ -283,7 +285,10 @@
           saver.flush().then(function (ok) {
             if (ok) link.click();
           });
+          return;
         }
+        /* the download is going ahead: whoever wants to know (the FluxerHost pop-up, when the site shows it) can hear it */
+        E.bus.emit("download:started", id === "get-zip" ? "zip" : "py");
       });
     });
 
@@ -436,6 +441,13 @@
       flush: function () { return saver.flush(); },
       showProblems: function () { goTo("problems"); },
       showConsole: function () { if (isPhone()) showView("console"); },
+    });
+    E.saved.init({
+      botId: botId,
+      /* Someone who may see the files, read the console or run the bot may look at what the bot remembers; only a person
+         who may run it can forget it. A site that doesn't run bots has nothing to show. */
+      canLook: root.dataset.runner !== "off" && (canFiles || canSee || canRun),
+      canForget: canRun,
     });
 
     E.blocks.create(document.getElementById("blockly"), { readOnly: !canEdit });

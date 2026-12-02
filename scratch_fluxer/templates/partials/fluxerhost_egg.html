@@ -1,0 +1,2 @@
+{#- The place the little astronaut flies in from (see js/fluxerhost.js). data-greet="owner" is only there for the person he is for. -#}
+<div id="fh-egg" data-image="{{ static('img/fluxerhost/astronaut.svg') }}"{% if user and user.username | lower == "astromahdi" %} data-greet="owner"{% endif %} hidden></div>

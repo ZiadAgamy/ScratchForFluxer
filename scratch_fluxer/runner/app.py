@@ -33,6 +33,7 @@ from .protocol import (
     StartRequest,
     Verifier,
 )
+from .saving import HttpSink
 
 log = logging.getLogger("scratch_fluxer.runner")
 REMOTE_STOP_REASONS = ("you", "removed")
@@ -54,7 +55,7 @@ def create_runner_app(settings: Settings | None = None, manager: RunnerManager |
 
     def runs() -> RunnerManager:
         if holder["manager"] is None:
-            holder["manager"] = RunnerManager(settings)
+            holder["manager"] = RunnerManager(settings, saved_sink=HttpSink(secret))  # what bots remember goes to the site
         return holder["manager"]
 
     @asynccontextmanager

@@ -24,10 +24,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from .. import codecheck
+from .. import codecheck, saved
 from ..config import Settings
 from . import sandbox
-from .protocol import Busy, Refused, StartRequest, TooMany, Unavailable, validate_start
+from .protocol import Busy, Refused, StartRequest, TooMany, Unavailable, valid_save_url, validate_start
+from .saving import SavedSink
 
 log = logging.getLogger("scratch_fluxer.runner")
 
@@ -49,6 +50,19 @@ CPU_BUSY_SHARE = 0.9
 KEEP_FINISHED_SECONDS = 3600
 DRAIN_SECONDS = 3
 EXIT_POLL_SECONDS = 0.05  # how often a bot that may have ended is looked at (see ``_exit_code``)
+
+# --------------------------------------------------------------------------------------------- what a bot remembers
+SAVE_EVERY_SECONDS = 15  # how often a running bot's folder is looked at for new values to send to the site
+SAVE_ATTEMPT_SECONDS = 9  # one try at sending them (while the bot runs)
+FINAL_ATTEMPT_SECONDS = 3  # one try when the bot has stopped: stopping must not wait long for a site that is down
+FINAL_TRIES = 2
+FINAL_PAUSE_SECONDS = 1.0
+RETRY_EVERY_SECONDS = 20  # a stopped bot's values that could not be sent are tried again, for ten minutes
+RETRIES = 30
+
+
+def _now_ms() -> int:
+    return int(time.time() * 1000)
 
 HIDDEN = "[token hidden]"
 READY_MARK = "@@sff ready"
@@ -174,6 +188,15 @@ class Run:
         self.fatal_seen = False
         self.error_seen = False
         self._cpu: deque[tuple[float, float]] = deque()
+        # What the bot remembers (``saved.py``): the latest values the runner has read from its folder (as text), when
+        # it read them, which of them the site has, and where the site wants them.
+        self.save_url: str | None = None
+        self.saved_text: str | None = None
+        self.saved_taken = 0
+        self.saved_pushed: str | None = None
+        self.save_lock = asyncio.Lock()
+        self.save_task: asyncio.Task[Any] | None = None
+        self.retry_task: asyncio.Task[Any] | None = None
 
     # ------------------------------------------------------------------------------- state
     @property
@@ -280,17 +303,21 @@ class RunnerManager:
         *,
         check: Callable[[str], None] = codecheck.check,
         base: Path | None = None,
+        saved_sink: SavedSink | None = None,
     ) -> None:
         self.settings = settings
         self._check = check
+        self._saved = saved_sink  # where what a bot remembers is sent (nowhere: it is kept only while this runner lives)
         self._base = base or settings.runner_data_path
         self._limits = sandbox.Limits(
             memory_mb=settings.runner_memory_mb, max_run_seconds=settings.runner_max_run_seconds
         ).clamped()
         self._runs: dict[str, Run] = {}
         self._locks: dict[str, asyncio.Lock] = {}
-        default_api = Settings.model_fields["fluxer_api_url"].default
-        self._api_url = settings.fluxer_api_url if settings.fluxer_api_url != default_api else None
+        # Every bot is told which Fluxer to talk to. The library has an address of its own built in, and that one can be
+        # out of date when Fluxer moves (it has already moved once), so the runner never leaves it to the
+        # library: the site's setting (FLUXER_API_URL) is the one that counts.
+        self._api_url = settings.fluxer_api_url
         self._uid_base = settings.runner_uid_base if sandbox.can_switch_users() else None
         if settings.runner_uid_base is not None and self._uid_base is None:
             log.warning("RUNNER_UID_BASE is set, but the runner isn't running as root, so bots share its user.")
@@ -334,11 +361,32 @@ class RunnerManager:
                 await self._terminate(current, "again")
             run = self._admit(request)
             try:
+                self._remember_for(run, request, current)
                 await self._launch(run, request)
             except BaseException:
                 self._runs.pop(request.bot_id, None)
                 raise
             return view(run, 0, None)
+
+    def _remember_for(self, run: Run, request: StartRequest, previous: Run | None) -> None:
+        """What the bot starts with: the values in the request, unless this runner has newer ones from the run that has
+        just ended (the site may have asked before that run had sent its last values)."""
+        text, taken, from_site = request.saved, max(0, request.saved_taken), True
+        if previous is not None and previous.saved_text is not None and previous.saved_taken > taken:
+            text, taken, from_site = previous.saved_text, previous.saved_taken, False
+        if text:
+            try:
+                text = saved.dumps(saved.loads(text))
+            except saved.Invalid:
+                log.warning("what a bot remembered could not be read, so it starts without it")
+                text, from_site = None, True
+        if text == "{}":
+            text = None
+        run.saved_text, run.saved_taken = text, taken
+        run.saved_pushed = text if from_site else None
+        run.save_url = request.save_url if valid_save_url(request.save_url, request.bot_id) else None
+        if request.save_url and run.save_url is None:
+            log.warning("a start request named an address that what a bot remembers may not be sent to")
 
     def _admit(self, request: StartRequest) -> Run:
         others = [run for run in self.active() if run.bot_id != request.bot_id]
@@ -360,7 +408,13 @@ class RunnerManager:
             ids = (self._uid_base + run.slot, self._uid_base + run.slot)
         try:
             directory = await asyncio.to_thread(
-                sandbox.write_run_folder, self._base, request.bot_id, request.code, request.files, ids
+                sandbox.write_run_folder,
+                self._base,
+                request.bot_id,
+                request.code,
+                request.files,
+                ids,
+                run.saved_text,
             )
             run.use_folder(directory)
             run.say("Starting your bot…")
@@ -442,6 +496,7 @@ class RunnerManager:
             except asyncio.TimeoutError:
                 for pump in pumps:
                     pump.cancel()
+            await self._send_what_was_remembered(run)
             self._settle(run)
         except Exception:  # noqa: BLE001 - the run must always end up finished
             log.exception("could not settle a run")
@@ -480,17 +535,87 @@ class RunnerManager:
         if run.slot is not None and self._uid_base is not None:
             sandbox.kill_everything_of(self._uid_base + run.slot)  # before the folder goes and the user id is handed on
         if run.directory is not None:
-            sandbox.remove_run_folder(run.directory)
+            # A newer run of the same bot has a folder of its own in this very place (a run whose end took very long was
+            # replaced meanwhile): that one is not this run's to remove.
+            if self._runs.get(run.bot_id) in (run, None):
+                sandbox.remove_run_folder(run.directory)
             run.directory = None
         run.slot = None
         run.forget_secret()
         if run.ended_at is None:
             run.ended_at = time.time()
 
+    # ------------------------------------------------------------------------------- what a bot remembers
+    async def _look_for_new_values(self, run: Run) -> None:
+        """Every few seconds while a bot runs: send what it has remembered since the last time, if it changed."""
+        try:
+            await self._flush_saved(run, tries=1, seconds=SAVE_ATTEMPT_SECONDS)
+        except Exception:  # noqa: BLE001
+            log.exception("could not look at what a bot remembers")
+
+    async def _send_what_was_remembered(self, run: Run) -> None:
+        """The bot has ended: its last values are read from its folder before the folder goes, and sent to the site. If
+        the site can't be reached just now, they are tried again for a while, and a bot started in the meantime gets
+        them from here."""
+        try:
+            sent = await self._flush_saved(run, tries=FINAL_TRIES, seconds=FINAL_ATTEMPT_SECONDS)
+        except Exception:  # noqa: BLE001
+            log.exception("could not read what a bot remembered")
+            return
+        if not sent:
+            run.retry_task = asyncio.create_task(self._retry_sending(run))
+
+    async def _flush_saved(self, run: Run, *, tries: int, seconds: float) -> bool:
+        """Read the bot's file and, if there is something the site doesn't have, send it. True when the site is up to
+        date (or there is nothing to send)."""
+        async with run.save_lock:
+            if run.directory is not None:
+                text = await asyncio.to_thread(sandbox.read_saved, run.directory)
+                if text is not None and text != run.saved_text:
+                    run.saved_text, run.saved_taken = text, _now_ms()
+            if run.saved_text is None or run.saved_text == run.saved_pushed:
+                return True
+            for attempt in range(tries):
+                if await self._push_saved(run, seconds):
+                    return True
+                if attempt + 1 < tries:
+                    await asyncio.sleep(FINAL_PAUSE_SECONDS)
+            return False
+
+    async def _push_saved(self, run: Run, seconds: float) -> bool:
+        text = run.saved_text
+        if self._saved is None or text is None:
+            return True
+        try:
+            values = saved.loads(text)
+            done = await asyncio.wait_for(self._saved.push(run.bot_id, run.save_url, values, run.saved_taken), seconds)
+        except asyncio.TimeoutError:
+            return False
+        except Exception:  # noqa: BLE001
+            log.exception("could not send what a bot remembers")
+            return False
+        if done:
+            run.saved_pushed = text
+        return bool(done)
+
+    async def _retry_sending(self, run: Run) -> None:
+        """Values of a bot that has ended, that the site did not take: tried again every little while."""
+        try:
+            for _ in range(RETRIES):
+                await asyncio.sleep(RETRY_EVERY_SECONDS)
+                async with run.save_lock:
+                    if run.saved_text == run.saved_pushed or await self._push_saved(run, SAVE_ATTEMPT_SECONDS):
+                        return
+            log.warning("gave up sending what a bot remembered to the site")
+        except asyncio.CancelledError:
+            raise
+        except Exception:  # noqa: BLE001
+            log.exception("could not send what a bot remembered")
+
     # ------------------------------------------------------------------------------- watching from outside
     async def _supervise(self, run: Run) -> None:
         """Every second: the time limit, the processor and memory use, and a bot that floods its own console."""
-        started = time.monotonic()
+        started = last_look = time.monotonic()
         try:
             while True:
                 try:
@@ -501,6 +626,10 @@ class RunnerManager:
                 if not run.alive or run.process is None:
                     return
                 age = time.monotonic() - started
+                if time.monotonic() - last_look >= SAVE_EVERY_SECONDS:
+                    last_look = time.monotonic()
+                    if run.save_task is None or run.save_task.done():
+                        run.save_task = asyncio.create_task(self._look_for_new_values(run))
                 if run.state == "starting" and age >= READY_FALLBACK_SECONDS:
                     run.state = "running"
                 run.flood_streak = run.flood_streak + 1 if run.second_lines > FLOOD_LINES_PER_SECOND else 0
@@ -541,6 +670,11 @@ class RunnerManager:
     async def shutdown(self) -> None:
         """Stop every bot (the runner is going away)."""
         await asyncio.gather(*(self._terminate(run, "shutdown") for run in self.active()), return_exceptions=True)
+        for run in self._runs.values():
+            if run.retry_task is not None:
+                run.retry_task.cancel()
+        if self._saved is not None:
+            await self._saved.close()
 
     async def _terminate(self, run: Run, why: str) -> None:
         if not run.alive:

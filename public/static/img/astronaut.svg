@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 300" width="240" height="300">
+  <title>A friendly astronaut waving</title>
+  <!-- the cord that keeps the astronaut tied to the ship -->
+  <path d="M160 206 C 214 216 236 254 196 292" fill="none" stroke="#71D87A" stroke-width="5" stroke-linecap="round"/>
+  <!-- backpack -->
+  <rect x="50" y="112" width="140" height="104" rx="28" fill="#BFE3C5"/>
+  <rect x="58" y="124" width="14" height="60" rx="7" fill="#9CCFA4"/>
+  <rect x="168" y="124" width="14" height="60" rx="7" fill="#9CCFA4"/>
+  <!-- legs and boots -->
+  <g stroke="#BFE3C5" stroke-width="4">
+    <rect x="80" y="196" width="36" height="64" rx="17" fill="#FFFFFF" transform="rotate(8 98 228)"/>
+    <rect x="124" y="196" width="36" height="64" rx="17" fill="#FFFFFF" transform="rotate(-10 142 228)"/>
+  </g>
+  <rect x="68" y="248" width="48" height="26" rx="13" fill="#71D87A" transform="rotate(8 92 261)"/>
+  <rect x="124" y="248" width="48" height="26" rx="13" fill="#71D87A" transform="rotate(-10 148 261)"/>
+  <!-- the suit -->
+  <rect x="72" y="108" width="96" height="104" rx="30" fill="#FFFFFF"/>
+  <rect x="94" y="134" width="52" height="38" rx="10" fill="#062111"/>
+  <circle cx="107" cy="153" r="5" fill="#71D87A"/>
+  <circle cx="120" cy="153" r="5" fill="#FFFFFF"/>
+  <circle cx="133" cy="153" r="5" fill="#71D87A"/>
+  <rect x="72" y="190" width="96" height="14" rx="7" fill="#71D87A"/>
+  <!-- the arm that is down, then the one that waves -->
+  <g stroke="#BFE3C5" stroke-width="4">
+    <rect x="160" y="122" width="30" height="72" rx="15" fill="#FFFFFF" transform="rotate(-14 175 138)"/>
+    <rect x="28" y="90" width="30" height="78" rx="15" fill="#FFFFFF" transform="rotate(32 43 106)"/>
+  </g>
+  <circle cx="191" cy="198" r="15" fill="#71D87A"/>
+  <circle cx="24" cy="84" r="16" fill="#71D87A"/>
+  <!-- the helmet -->
+  <line x1="120" y1="24" x2="120" y2="12" stroke="#BFE3C5" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="120" cy="9" r="7" fill="#71D87A"/>
+  <circle cx="120" cy="80" r="58" fill="#FFFFFF"/>
+  <rect x="74" y="50" width="92" height="64" rx="32" fill="#000000" stroke="#71D87A" stroke-width="4"/>
+  <path d="M91 76 C 93 66 101 60 111 58" fill="none" stroke="#71D87A" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="149" cy="96" r="4" fill="#71D87A" opacity="0.75"/>
+  <circle cx="108" cy="86" r="5" fill="#FFFFFF"/>
+  <circle cx="132" cy="86" r="5" fill="#FFFFFF"/>
+  <path d="M110 100 Q120 108 130 100" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round"/>
+  <!-- a few stars -->
+  <g fill="#FFFFFF">
+    <path d="M208 40 l4 12 12 4 -12 4 -4 12 -4 -12 -12 -4 12 -4z"/>
+    <path d="M30 240 l3 8 8 3 -8 3 -3 8 -3 -8 -8 -3 8 -3z"/>
+  </g>
+  <g fill="#71D87A">
+    <path d="M216 142 l3 8 8 3 -8 3 -3 8 -3 -8 -8 -3 8 -3z"/>
+    <path d="M14 176 l2 6 6 2 -6 2 -2 6 -2 -6 -6 -2 6 -2z"/>
+  </g>
+</svg>
