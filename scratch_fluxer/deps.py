@@ -243,6 +243,7 @@ def render(request: Request, name: str, context: dict[str, Any] | None = None, s
         "app_name": settings.app_name,
         "fluxer_web_url": settings.fluxer_web_url,
         "community_url": settings.community_url,
+        "show_partnership": settings.show_partnership_text,
         "user": getattr(request.state, "auth_user", None) or None,
     }
     ctx.update(context or {})

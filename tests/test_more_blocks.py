@@ -118,3 +118,64 @@ def test_blocks_that_need_a_message_are_refused_on_ready():
         result = compile_workspace(workspace(on_ready(block(typ, inputs={"TEXT": "x"}))))
         assert not result.ok, typ
     assert compile_workspace(workspace(on_ready(show("ok")))).ok
+
+
+async def test_the_bot_can_reply_to_its_own_message_through_the_saved_id(tmp_path):
+    steps = [
+        block("sff_send_here_save_id", fields={"VAR": {"id": "var-sent"}}, inputs={"TEXT": "First"}),
+        block("sff_reply_to_message", inputs={"ID": variable("sent"), "CHANNEL": "300", "TEXT": "Replying to myself"}),
+    ]
+    running = await start_bot(build(tmp_path, command("go", *steps), variables=[("sent", "")]))
+    await running.message("!go")
+    sends = running.http.named("send_message")
+    assert [kwargs["content"] for _args, kwargs in sends] == ["First", "Replying to myself"]
+    assert running.http.named("get_message") == [(("300", running.namespace["sent"]), {})]
+    reference = sends[1][1]["message_reference"]
+    assert reference["message_id"] == running.namespace["sent"] and reference["channel_id"] == "300"
+    assert "message_reference" not in sends[0][1] or not sends[0][1]["message_reference"]
+
+
+async def test_a_reply_to_any_message_by_id_works_and_ids_can_be_pasted_as_mentions_or_numbers(tmp_path):
+    steps = [block("sff_reply_to_message", inputs={"ID": 4242, "CHANNEL": "<#301>", "TEXT": "Noted"})]
+    running = await start_bot(build(tmp_path, command("go", *steps)))
+    await running.message("!go")
+    assert running.http.named("get_message") == [(("301", "4242"), {})]
+    assert running.http.named("send_message")[0][1]["message_reference"]["message_id"] == "4242"
+
+
+async def test_a_bad_id_for_a_reply_is_reported_and_the_bot_carries_on(tmp_path, capsys):
+    steps = [block("sff_reply_to_message", inputs={"ID": "nope", "CHANNEL": "300", "TEXT": "x"}), reply("after")]
+    running = await start_bot(build(tmp_path, command("go", *steps)))
+    await running.message("!go")
+    assert running.texts == ["after"]
+    assert running.http.named("get_message") == []
+    assert "Reply failed" in capsys.readouterr().out
+
+
+async def test_an_embed_can_be_sent_to_a_channel_by_id(tmp_path):
+    card = block(
+        "sff_send_embed_channel",
+        inputs={"TITLE": "Rules", "TEXT": "Be kind.", "CHANNEL": "301"},
+    )
+    running = await start_bot(build(tmp_path, command("rules", card, reply("posted"))))
+    await running.message("!rules")
+    assert running.http.named("get_channel") == [(("301",), {})]
+    sent = running.sent
+    assert sent[0]["channel"] == "301" and sent[0]["reply"] is False
+    embed = sent[0]["embeds"][0]
+    assert embed["title"] == "Rules" and embed["description"] == "Be kind."
+    assert running.texts[-1] == "posted" and sent[1]["channel"] == "300"
+
+
+async def test_an_embed_to_a_channel_works_when_the_bot_is_ready_and_keeps_the_card_options(tmp_path):
+    options = '{"color":"#112233","footer":"Sent by the bot","time":true}'
+    card = block(
+        "sff_send_embed_channel",
+        fields={"OPTIONS": options},
+        inputs={"TITLE": "News", "TEXT": "Hello", "CHANNEL": "301"},
+    )
+    running = build(tmp_path, on_ready(card))
+    await running.ready()
+    embed = running.sent[0]["embeds"][0]
+    assert running.sent[0]["channel"] == "301"
+    assert embed["color"] == 0x112233 and embed["footer"]["text"] == "Sent by the bot" and embed["timestamp"]

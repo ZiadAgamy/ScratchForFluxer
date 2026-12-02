@@ -165,9 +165,11 @@
           text: "The runner no longer has this run. It was probably restarted, and that stops every bot.",
         });
       }
+      var before = s.state;
       s.run = null;
       s.state = "none";
       s.reason = "";
+      if (before !== "none") E.bus.emit("run:state", "none");
       render();
       return;
     }
@@ -193,6 +195,7 @@
     var was = s.state;
     s.state = view.state;
     announce(was, view.state);
+    if (was !== view.state) E.bus.emit("run:state", view.state); /* the Saved variables box follows it */
     s.reason = view.reason || "";
     if (typeof view.now === "number" && typeof view.started_at === "number") {
       s.elapsed = Math.max(0, view.now - view.started_at);

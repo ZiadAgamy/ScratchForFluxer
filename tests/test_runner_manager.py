@@ -592,13 +592,14 @@ class TestInsideTheProcess:
             "PATH",
             "SFF_CPU_SECONDS",
             "SFF_FILE_MB",
+            "SFF_FLUXER_API_URL",  # which Fluxer to talk to: always set, so the library's own address never counts
             "SFF_MEMORY_MB",
             "SSL_CERT_DIR",  # the certificates a computer trusts, when it has been told where they are
             "SSL_CERT_FILE",
             "TMPDIR",
         }
         assert set(names) <= allowed
-        assert {"FLUXER_TOKEN", "PATH", "HOME"} <= set(names)
+        assert {"FLUXER_TOKEN", "PATH", "HOME", "SFF_FLUXER_API_URL"} <= set(names)
         assert printed[1] == "True"
         assert "must-not-reach-the-bot" not in "\n".join(texts(snap))
 

@@ -17,7 +17,7 @@ from test_editor_browser import (  # noqa: F401 - open_editor is a fixture
 
 pytestmark = pytest.mark.browser
 
-API = "https://api.fluxer.app/v1"
+API = "https://api.fluxer.com/v1"
 
 
 def with_embed():

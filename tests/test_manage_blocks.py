@@ -60,7 +60,7 @@ def test_each_channel_kind_writes_its_number(kind):
 
 def test_the_blocks_compile_and_pass_the_safety_check():
     steps = [
-        block("sff_create_channel", fields={"KIND": "998"}, inputs={"NAME": "site", "EXTRA": "https://fluxer.app"}),
+        block("sff_create_channel", fields={"KIND": "998"}, inputs={"NAME": "site", "EXTRA": "https://fluxer.com"}),
         block("sff_delete_channel", inputs={"ID": block("sff_new_channel_id")}),
         block("sff_create_role", fields={"COLOR": "0", "HOIST": "True", "MENTION": "False"}, inputs={"NAME": "VIP"}),
         block("sff_delete_role", inputs={"ID": block("sff_new_role_id")}),
@@ -187,8 +187,8 @@ def test_a_link_channel_needs_a_web_address():
     space, http = world("make_channel")
     run(space["make_channel"]("42", 998, "site", "not a link"))
     assert http.calls == []
-    run(space["make_channel"]("42", 998, "site", "https://fluxer.app"))
-    assert http.calls[0][2]["url"] == "https://fluxer.app" and http.calls[0][2]["type"] == 998
+    run(space["make_channel"]("42", 998, "site", "https://fluxer.com"))
+    assert http.calls[0][2]["url"] == "https://fluxer.com" and http.calls[0][2]["type"] == 998
 
 
 def test_delete_uses_only_digits():

@@ -33,6 +33,7 @@ ALLOWED_BUILTINS = frozenset(
         "float",
         "bool",
         "list",
+        "dict",
         "range",
         "round",
         "abs",
@@ -53,7 +54,7 @@ MODULE_ATTRS: dict[str, frozenset[str]] = {
     "asyncio": frozenset({"sleep", "create_task"}),
     "zoneinfo": frozenset({"ZoneInfo"}),
     "datetime": frozenset({"datetime", "timezone", "timedelta"}),
-    "json": frozenset({"loads"}),
+    "json": frozenset({"loads", "dumps"}),
     "logging": frozenset({"basicConfig", "getLogger", "INFO"}),
     "math": frozenset({"floor", "ceil"}),
     "random": frozenset({"randint", "choice"}),
@@ -146,6 +147,7 @@ ALLOWED_ATTRS = frozenset(
         "clear",
         "update",
         "read_text",
+        "write_text",
         "parent",
         "info",
         "warning",
@@ -321,6 +323,48 @@ def _is_asset_path(node: ast.AST) -> bool:
     )
 
 
+#: The two files a bot that remembers variables works with (``saved.py``): the saved values, and the file they are written
+#: through before it replaces the first, so a bot that is stopped half way through never leaves half a file behind.
+SAVED_NAMES = {
+    "SAVED_FILE": "saved_variables.json",
+    "SAVED_TEMP": "saved_variables_temp.json",
+}
+
+
+def _is_saved_path(node: ast.AST, name: str) -> bool:
+    """``Path(__file__).parent / "saved_variables.json"``: the one way the saved file is named, fixed in the code."""
+    return (
+        isinstance(node, ast.BinOp)
+        and isinstance(node.op, ast.Div)
+        and isinstance(node.right, ast.Constant)
+        and node.right.value == SAVED_NAMES[name]
+        and isinstance(node.left, ast.Attribute)
+        and node.left.attr == "parent"
+        and isinstance(node.left.value, ast.Call)
+        and _is_name(node.left.value.func, "Path")
+        and len(node.left.value.args) == 1
+        and _is_name(node.left.value.args[0], "__file__")
+    )
+
+
+def _is_utf8(node: ast.keyword) -> bool:
+    return node.arg == "encoding" and isinstance(node.value, ast.Constant) and node.value.value == "utf-8"
+
+
+def _is_path_like(node: ast.AST) -> bool:
+    """Something that is one of the paths a bot file has: ``ASSETS``, the saved files, ``Path(...)``, ``.parent`` of one
+    and ``path / "name"``. (What ``.read_text()`` gives back is text, not a path.)"""
+    if isinstance(node, ast.Name):
+        return node.id in ("ASSETS", "Path", *SAVED_NAMES)
+    if isinstance(node, ast.Attribute):
+        return node.attr == "parent"
+    if isinstance(node, ast.Call):
+        return _is_name(node.func, "Path")
+    if isinstance(node, ast.BinOp):
+        return isinstance(node.op, ast.Div) and _is_path_like(node.left)
+    return False
+
+
 def _is_login(node: ast.AST) -> bool:
     """``bot.run(os.environ["FLUXER_TOKEN"])``"""
     return (
@@ -345,6 +389,7 @@ class _Checker(ast.NodeVisitor):
         self.login: ast.Call | None = None  # the final `bot.run(os.environ["FLUXER_TOKEN"])`, the only place for either
         self.http_ok: set[int] = set()  # the `bot._http` in `bot._http.execute_webhook(...)`, the only use of it
         self.route_ok: set[int] = set()  # the `_route` in `bot._http.request(bot._http._route(...))`
+        self.saved_ok: set[int] = set()  # the names in `SAVED_FILE = Path(__file__).parent / "saved_variables.json"`
 
     @staticmethod
     def fail(node: ast.AST, message: str) -> None:
@@ -358,6 +403,8 @@ class _Checker(ast.NodeVisitor):
     def check_bound(self, node: ast.AST, name: str) -> None:
         if name.startswith("__"):
             self.fail(node, f"the name {name!r} is not allowed")
+        if name in SAVED_NAMES and id(node) not in self.saved_ok:
+            self.fail(node, f"the name {name!r} is only for the file the bot saves its variables in")
         if name in dir(builtins):
             self.fail(node, f"{name!r} would hide a built-in name")
         if name in ALLOWED_IMPORTS:
@@ -373,6 +420,14 @@ class _Checker(ast.NodeVisitor):
             self.fail(node, "only `from pathlib import Path` is allowed")
         if any(alias.asname is not None for alias in node.names):
             self.fail(node, "`as` is not allowed in imports")
+
+    def visit_Assign(self, node: ast.Assign) -> None:
+        for target in node.targets:
+            if isinstance(target, ast.Name) and target.id in SAVED_NAMES:
+                if len(node.targets) != 1 or not _is_saved_path(node.value, target.id):
+                    self.fail(node, f"{target.id} may only be the file that the bot saves its variables in")
+                self.saved_ok.add(id(target))
+        self.generic_visit(node)
 
     def visit_Constant(self, node: ast.Constant) -> None:
         if not isinstance(node.value, CONSTANT_TYPES):
@@ -467,8 +522,12 @@ class _Checker(ast.NodeVisitor):
         ):
             self.fail(node, "Path() may only be used as Path(__file__)")
         if isinstance(func, ast.Attribute):
-            if func.attr == "read_text" and not _is_asset_path(func.value):
+            if func.attr == "read_text" and not (_is_asset_path(func.value) or self.is_saved_read(node)):
                 self.fail(node, "only files in the assets folder can be read, by a name written in the blocks")
+            if func.attr == "write_text" and not self.is_saved_write(node):
+                self.fail(node, "the only file a bot may write is the one it saves its variables in")
+            if func.attr == "replace" and _is_path_like(func.value) and not self.is_saved_move(node):
+                self.fail(node, "the only file a bot may move is the one it saves its variables in")
             if func.attr == "File" and _is_name(func.value, "fluxer"):
                 plain_name = all(
                     kw.arg == "filename"
@@ -479,6 +538,43 @@ class _Checker(ast.NodeVisitor):
                 )
                 if len(node.args) != 1 or len(node.keywords) > 1 or not plain_name or not _is_asset_path(node.args[0]):
                     self.fail(node, "only files in the assets folder can be sent, by a name written in the blocks")
+
+    @staticmethod
+    def is_saved_read(node: ast.Call) -> bool:
+        """``SAVED_FILE.read_text(encoding="utf-8")``"""
+        func = node.func
+        return (
+            isinstance(func, ast.Attribute)
+            and _is_name(func.value, "SAVED_FILE")
+            and not node.args
+            and len(node.keywords) == 1
+            and _is_utf8(node.keywords[0])
+        )
+
+    @staticmethod
+    def is_saved_write(node: ast.Call) -> bool:
+        """``SAVED_TEMP.write_text(text, encoding="utf-8")``, with ``text`` a plain name."""
+        func = node.func
+        return (
+            isinstance(func, ast.Attribute)
+            and _is_name(func.value, "SAVED_TEMP")
+            and len(node.args) == 1
+            and isinstance(node.args[0], ast.Name)
+            and len(node.keywords) == 1
+            and _is_utf8(node.keywords[0])
+        )
+
+    @staticmethod
+    def is_saved_move(node: ast.Call) -> bool:
+        """``SAVED_TEMP.replace(SAVED_FILE)``"""
+        func = node.func
+        return (
+            isinstance(func, ast.Attribute)
+            and _is_name(func.value, "SAVED_TEMP")
+            and len(node.args) == 1
+            and _is_name(node.args[0], "SAVED_FILE")
+            and not node.keywords
+        )
 
     def visit_BinOp(self, node: ast.BinOp) -> None:
         if isinstance(node.op, ast.Div):

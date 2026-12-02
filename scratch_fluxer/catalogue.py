@@ -591,6 +591,18 @@ _SPECS: list[dict[str, Any]] = [
         needs=("message",),
     ),
     block(
+        "sff_send_embed_channel",
+        "messages",
+        "statement",
+        ["send embed", text("TITLE", "Rules"), "with text", text("TEXT", "Be kind.")],
+        [embed_options()],
+        ["to channel", text("CHANNEL", "")],
+        tooltip=(
+            "Sends a card (an embed) to any channel your bot can see. Paste the channel's ID. Press “Card options” to "
+            "change its colour, add a link, a picture, a small picture (thumbnail), an author, a footer or the time."
+        ),
+    ),
+    block(
         "sff_react",
         "messages",
         "statement",
@@ -754,6 +766,18 @@ _SPECS: list[dict[str, Any]] = [
         ["and save the message ID in", variable("VAR", "message id")],
         tooltip=(
             "Sends a message to a channel and keeps its ID in a variable, so you can edit or delete that message later."
+        ),
+    ),
+    block(
+        "sff_reply_to_message",
+        "messages",
+        "statement",
+        ["reply to message", text("ID", ""), "in channel", text("CHANNEL", "")],
+        ["saying", text("TEXT", "Hello again!")],
+        tooltip=(
+            "Replies to one message by its ID, so your reply shows which message it answers. It works on your bot's own "
+            "messages too: send a message with “and save the message ID”, then reply to that ID. Paste the message ID "
+            "and the channel ID, or use the variable you saved the ID in."
         ),
     ),
     block(
@@ -1171,6 +1195,17 @@ _SPECS: list[dict[str, Any]] = [
         [variable("VAR", "score")],
         tooltip="The current value of a variable.",
         returns="any",
+    ),
+    block(
+        "sff_remember",
+        "variables",
+        "config",
+        ["remember", variable("VAR", "score", kinds=("", "List")), "even after the bot restarts"],
+        tooltip=(
+            "Keeps the value of a variable or a list when the bot stops, and gives it back the next time the bot runs. "
+            "Without this block a variable starts again from 0 (a list from empty) every time. Put it anywhere on its "
+            "own, not under an event. Use one block for each variable you want to keep."
+        ),
     ),
     # ---- Lists
     block(

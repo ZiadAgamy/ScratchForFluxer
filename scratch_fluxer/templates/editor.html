@@ -6,6 +6,9 @@
 {% block body_class %}editor-page{% endblock %}
 {% block head %}
   <link rel="stylesheet" href="{{ static('css/editor.css') }}">
+  {%- if show_partnership %}
+  <link rel="stylesheet" href="{{ static('css/fluxerhost.css') }}">
+  {%- endif %}
 {% endblock %}
 
 {#- The editor has its own toolbar instead of the site header, and no footer: the workspace uses the whole window. -#}
@@ -86,7 +89,8 @@
      data-can-run="{{ 'yes' if 'run' in rights.perms else 'no' }}"
      data-can-console="{{ 'yes' if 'console' in rights.perms or 'run' in rights.perms else 'no' }}"
      data-can-export="{{ 'yes' if 'export' in rights.perms else 'no' }}"
-     data-runner="{{ runner_mode }}">
+     data-runner="{{ runner_mode }}"{% if show_partnership %}
+     data-partnership="yes"{% endif %}>
 
   {#- ---------------------------------------------------------------- the blocks -#}
   <section class="ed-stage" id="view-blocks" aria-label="Blocks">
@@ -176,6 +180,26 @@
           <p><strong>Drop files here</strong> or use <em>Add files</em>.</p>
           <p class="ed-muted" id="files-accepted">{{ limits.accepted }}</p>
         </div>
+        <section class="ed-saved" id="saved-box" aria-labelledby="saved-title" hidden>
+          <h3 class="ed-saved-title" id="saved-title">
+            <button class="ed-saved-toggle" id="saved-toggle" type="button" aria-expanded="true" aria-controls="saved-body">
+              {{ icon("floppy-disk") }}<span>Saved variables</span><span class="ed-count" id="saved-count">0</span>{{ icon("caret-down", "ed-saved-caret") }}
+            </button>
+          </h3>
+          <div class="ed-saved-body" id="saved-body">
+            <p class="ed-muted" id="saved-note" role="status">Loading…</p>
+            <div class="ed-saved-list" id="saved-list" role="list" aria-label="What the bot remembers" hidden></div>
+            <p class="ed-saved-empty" id="saved-empty" hidden>{{ icon("floppy-disk") }}<span>No variables are being remembered.</span></p>
+            <div class="ed-saved-foot">
+              <span class="ed-muted" id="saved-updated" hidden></span>
+              <span class="ed-spacer"></span>
+              <button class="btn btn-ghost btn-sm" id="saved-retry" type="button" hidden>{{ icon("arrow-clockwise") }}<span>Try again</span></button>
+              <button class="btn btn-ghost btn-sm" id="saved-refresh" type="button" title="Look again">{{ icon("arrow-clockwise") }}<span>Refresh</span></button>
+              <button class="btn btn-ghost btn-sm ed-saved-forget" id="saved-forget-all" type="button" hidden>{{ icon("trash") }}<span>Forget all</span></button>
+            </div>
+            <p class="ed-muted" id="saved-limit"></p>
+          </div>
+        </section>
       </div>
 
       <div class="ed-pane" id="pane-problems" role="tabpanel" aria-labelledby="tab-problems" hidden>
@@ -238,6 +262,10 @@
   <script src="{{ static('js/editor/problems.js') }}" defer></script>
   <script src="{{ static('js/editor/console.js') }}" defer></script>
   <script src="{{ static('js/editor/runner.js') }}" defer></script>
+  <script src="{{ static('js/editor/saved.js') }}" defer></script>
+  {%- if show_partnership %}
+  <script src="{{ static('js/editor/fluxerhost.js') }}" defer></script>
+  {%- endif %}
   <script src="{{ static('js/editor/autosave.js') }}" defer></script>
   <script src="{{ static('js/editor/share.js') }}" defer></script>
   <script src="{{ static('js/editor/main.js') }}" defer></script>

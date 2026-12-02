@@ -171,7 +171,9 @@ class TestCompilerCoverage:
         assert set(compiler.STATEMENTS) == statements
         assert set(compiler.VALUES) == values
         handled = set(compiler.STATEMENTS) | set(compiler.VALUES) | compiler.HAT_TYPES | set(catalogue.LOCKED_TYPES)
+        handled |= compiler.SETTING_TYPES
         assert handled == set(catalogue.BLOCKS)
+        assert all(catalogue.BLOCKS[type_]["shape"] == "config" for type_ in compiler.SETTING_TYPES)
 
     def test_every_hat_is_a_script_the_compiler_knows(self):
         assert set(catalogue.HATS) == compiler.HAT_TYPES

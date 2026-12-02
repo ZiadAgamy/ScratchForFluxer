@@ -19,8 +19,10 @@ import time
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Any
+from urllib.parse import urlsplit
 
 from .. import assets as assetlib
+from .. import saved
 from ..config import Settings
 
 BOT_ID_RE = re.compile(r"^[0-9a-f]{32}$")
@@ -33,6 +35,9 @@ TIMESTAMP_HEADER = "X-SFF-Timestamp"
 NONCE_HEADER = "X-SFF-Nonce"
 MAX_SKEW_SECONDS = 60
 MIN_SECRET_CHARS = 32
+
+#: Where the runner sends what a bot remembers: ``https://<the site><SAVE_PATH>`` (see ``scratch_fluxer.saved``).
+SAVE_PATH = "/api/runner/saved/{bot_id}"
 
 
 # --------------------------------------------------------------------------------------------- errors
@@ -88,16 +93,45 @@ ERRORS: dict[str, type[RunnerError]] = {
 
 
 # --------------------------------------------------------------------------------------------- the start request
+def save_path(bot_id: str) -> str:
+    return SAVE_PATH.format(bot_id=bot_id)
+
+
+def valid_save_url(url: str | None, bot_id: str) -> bool:
+    """Whether the runner may send what a bot remembers to ``url``: this site's address for that bot and nothing else (an
+    ``https`` address; plain ``http`` only for the computer's own address, while developing)."""
+    if not isinstance(url, str) or not url or len(url) > 300 or any(ch.isspace() or ord(ch) < 32 for ch in url):
+        return False
+    try:
+        parts = urlsplit(url)
+        host = parts.hostname
+        parts.port  # noqa: B018 - reading it is what raises for a port that isn't a number
+    except ValueError:
+        return False
+    if not host or parts.username is not None or parts.password is not None or parts.query or parts.fragment:
+        return False
+    if parts.scheme != "https" and not (parts.scheme == "http" and host in ("localhost", "127.0.0.1", "::1")):
+        return False
+    return parts.path == save_path(bot_id)
+
+
 @dataclass
 class StartRequest:
     """Everything the runner needs to start one bot. ``token`` is the bot's token in the clear (it goes to the process
-    through its environment and nowhere else); ``files`` are the uploaded files the code uses."""
+    through its environment and nowhere else); ``files`` are the uploaded files the code uses.
+
+    ``saved`` is what the bot remembered the last time it ran (the text ``scratch_fluxer.saved`` writes), ``saved_taken``
+    says when the runner read it from the bot (milliseconds, the runner's clock) and ``save_url`` is where the runner
+    sends the new values while the bot runs and when it stops."""
 
     bot_id: str
     owner: str
     code: str
     token: str
     files: list[tuple[str, bytes]] = field(default_factory=list)
+    saved: str | None = None
+    saved_taken: int = 0
+    save_url: str | None = None
 
     def __repr__(self) -> str:  # never let the token end up in a log line or a traceback
         return f"StartRequest(bot_id={self.bot_id!r}, files={len(self.files)})"
@@ -110,6 +144,12 @@ class StartRequest:
             "token": self.token,
             "files": [{"name": name, "data": base64.b64encode(data).decode("ascii")} for name, data in self.files],
         }
+        if self.saved is not None:
+            body["saved"] = self.saved
+        if self.saved_taken:
+            body["saved_taken"] = self.saved_taken
+        if self.save_url is not None:
+            body["save_url"] = self.save_url
         return json.dumps(body, separators=(",", ":")).encode("utf-8")
 
     @classmethod
@@ -133,7 +173,24 @@ class StartRequest:
             except (binascii.Error, ValueError):
                 raise Refused("That request wasn't valid.") from None
             decoded.append((item["name"], data))
-        return cls(bot_id=bot_id, owner=owner, code=code, token=token, files=decoded)
+        kept, taken, url = raw.get("saved"), raw.get("saved_taken", 0), raw.get("save_url")
+        if (
+            not (kept is None or isinstance(kept, str))
+            or not (url is None or isinstance(url, str))
+            or not isinstance(taken, int)
+            or isinstance(taken, bool)
+        ):
+            raise Refused("That request wasn't valid.")
+        return cls(
+            bot_id=bot_id,
+            owner=owner,
+            code=code,
+            token=token,
+            files=decoded,
+            saved=kept,
+            saved_taken=max(0, taken),
+            save_url=url,
+        )
 
 
 def validate_start(request: StartRequest, settings: Settings) -> None:
@@ -158,6 +215,8 @@ def validate_start(request: StartRequest, settings: Settings) -> None:
         total += len(data)
     if total > settings.max_assets_total_bytes:
         raise Refused("The files are too big in total.")
+    if request.saved is not None and len(request.saved) > saved.MAX_CHARS * 6:
+        raise Refused("That request wasn't valid.")
 
 
 # --------------------------------------------------------------------------------------------- signing

@@ -97,6 +97,10 @@ class Settings(BaseSettings):
     contact_url: str | None = None
     #: A community server for questions and ideas (linked in the footer, on the home page and on the privacy page).
     community_url: str | None = DEFAULT_COMMUNITY_URL
+    #: The FluxerHost partnership: a pop-up after someone downloads their code, a link in the footer and the /fluxerhost
+    #: page. Off unless SHOW_PARTNERSHIP_TEXT=true, so a copy of this project (a fork) shows none of it and /fluxerhost
+    #: answers "page not found". The official site turns it on.
+    show_partnership_text: bool = False
 
     # --- database ------------------------------------------------------------
     database_url: str | None = None
@@ -105,14 +109,14 @@ class Settings(BaseSettings):
     # --- Fluxer --------------------------------------------------------------
     fluxer_client_id: str | None = None
     fluxer_client_secret: str | None = None
-    fluxer_oauth_authorize_url: str = "https://api.fluxer.app/v1/oauth2/authorize"
-    fluxer_oauth_token_url: str = "https://api.fluxer.app/v1/oauth2/token"  # noqa: S105 - a URL, not a secret
-    fluxer_oauth_userinfo_url: str = "https://api.fluxer.app/v1/oauth2/userinfo"
-    fluxer_oauth_revoke_url: str = "https://api.fluxer.app/v1/oauth2/token/revoke"
+    fluxer_oauth_authorize_url: str = "https://api.fluxer.com/v1/oauth2/authorize"
+    fluxer_oauth_token_url: str = "https://api.fluxer.com/v1/oauth2/token"  # noqa: S105 - a URL, not a secret
+    fluxer_oauth_userinfo_url: str = "https://api.fluxer.com/v1/oauth2/userinfo"
+    fluxer_oauth_revoke_url: str = "https://api.fluxer.com/v1/oauth2/token/revoke"
     fluxer_oauth_scope: str = "identify"
     fluxer_oauth_pkce: bool = True
-    fluxer_api_url: str = "https://api.fluxer.app/v1"
-    fluxer_web_url: str = "https://web.fluxer.app"
+    fluxer_api_url: str = "https://api.fluxer.com/v1"
+    fluxer_web_url: str = "https://web.fluxer.com"
     fluxer_media_url: str = "https://fluxerusercontent.com"
     fluxer_static_url: str = "https://fluxerstatic.com"
 
@@ -187,6 +191,15 @@ class Settings(BaseSettings):
     def _community_scheme(cls, value: str | None) -> str | None:
         """It ends up in an href too, and leads people away from the site, so only an https:// link is kept."""
         return web_link(value)
+
+    @field_validator("show_partnership_text", mode="before")
+    @classmethod
+    def _partnership_is_off_unless_clearly_on(cls, value: object) -> bool:
+        """A decoration must never stop the site from starting: a blank line (``SHOW_PARTNERSHIP_TEXT=``) or a typo
+        counts as "off", which is also what a copy of the project should show."""
+        if isinstance(value, bool):
+            return value
+        return str(value).strip().lower() in {"1", "true", "yes", "on"}
 
     @field_validator("fluxer_api_url", "fluxer_web_url", "fluxer_media_url", "fluxer_static_url", mode="after")
     @classmethod

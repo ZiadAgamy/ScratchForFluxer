@@ -172,6 +172,7 @@ The settings are environment variables. Use [`.env.example`](.env.example) as a 
 | `MAX_BOTS_PER_USER` | 10 | Bots one person can add |
 | `CONTACT_URL` | none | Shown on the privacy page (`mailto:` or a link) |
 | `COMMUNITY_URL` | this project's server | The community link in the footer. Empty hides it |
+| `SHOW_PARTNERSHIP_TEXT` | `false` | `true` shows the FluxerHost partnership of the official site: a pop-up after someone downloads their code, a footer link and the `/fluxerhost` page. Off, nothing is shown and `/fluxerhost` answers "page not found" (so your fork doesn't carry it) |
 
 ---
 
@@ -228,7 +229,7 @@ Each block is described once in `catalogue.py`. The editor, compiler, landing pa
 | Source code | <https://github.com/ZiadAgamy/ScratchForFluxer> |
 | Community server | <https://fluxer.gg/oHy1OzcO> |
 | Fluxer | <https://fluxer.com> |
-| Fluxer docs | <https://docs.fluxer.app> |
+| Fluxer docs | <https://docs.fluxer.com> |
 | Self-hosting Fluxer | <https://docs.fluxer.com/operator/> |
 | fluxer.py (the bot library) | <https://github.com/akarealemil/fluxer.py> |
 | Blockly | <https://github.com/google/blockly> |

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-APP_ME = "https://api.fluxer.app/v1/applications/@me"
+APP_ME = "https://api.fluxer.com/v1/applications/@me"
 OWNER_FLUXER_ID = "900000000000001"  # the id make_user() gives the logged-in person by default
 
 TOKEN = "111111111111111111.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA1234"

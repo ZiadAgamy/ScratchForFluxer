@@ -122,16 +122,21 @@ def set_up_logging():
 
 
 def use_another_fluxer():
-    """``SFF_FLUXER_API_URL`` points the bot at a Fluxer other than the default (a self-hosted one, or a test server)."""
+    """``SFF_FLUXER_API_URL`` says which Fluxer the bot talks to (the public one, a self-hosted one, or a test server).
+
+    The runner always sets it, so a bot never depends on the address that is built into the library."""
     url = os.environ.get("SFF_FLUXER_API_URL", "").strip()
     if not url:
         return
-    import fluxer
+    try:
+        import fluxer
+    except ImportError:
+        return  # a file that needs the library says so itself when it imports it; one that doesn't has no use for it
 
     original = fluxer.Client.__init__
 
     def init(self, *args, api_url=None, **kwargs):
-        original(self, *args, api_url=api_url or url, **kwargs)
+        original(self, *args, api_url=url or api_url, **kwargs)
 
     init.__doc__ = original.__doc__
     fluxer.Client.__init__ = init

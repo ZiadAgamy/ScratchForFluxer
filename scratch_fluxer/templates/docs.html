@@ -66,6 +66,7 @@
       <li><a href="#codenames">Codenames</a></li>
       <li><a href="#commands">Commands: arguments and locks</a></li>
       <li><a href="#schedules">Schedules and time zones</a></li>
+      <li><a href="#remember">Remembering variables</a></li>
       <li><a href="#sharing">Sharing a bot</a></li>
       <li><a href="#community">Channels, roles, threads</a></li>
       {%- for f in families %}
@@ -174,11 +175,11 @@
         <li>
           <h3>Invite the bot to your community</h3>
           <p>Your bot has to be a member of the community before it can answer. Open this address in your browser, after swapping <code>YOUR_APPLICATION_ID</code> for the first part of your token (the numbers before the dot):</p>
-          {% call code("Invite link") %}https://fluxer.app/oauth2/authorize?client_id=YOUR_APPLICATION_ID&amp;scope=bot&amp;permissions=68608{% endcall %}
+          {% call code("Invite link") %}https://fluxer.com/oauth2/authorize?client_id=YOUR_APPLICATION_ID&amp;scope=bot&amp;permissions=68608{% endcall %}
           <p>Pick your community when Fluxer asks, then confirm. You need the <em>Manage Community</em> permission there (it may be called <em>Manage Guild</em>). The number <code>68608</code> asks for the basics: see channels, send messages and read message history. If your bot will kick, ban, time out or give roles, ask for those permissions too, and see <a href="#trouble-roles">Roles and moderation</a>.</p>
         </li>
       </ol>
-      {% call callout("note", "Want to double-check?") %}Fluxer's own pages explain applications and invites in more detail at <a href="https://docs.fluxer.app" target="_blank" rel="noopener noreferrer">docs.fluxer.app</a>.{% endcall %}
+      {% call callout("note", "Want to double-check?") %}Fluxer's own pages explain applications and invites in more detail at <a href="https://docs.fluxer.com" target="_blank" rel="noopener noreferrer">docs.fluxer.com</a>.{% endcall %}
     </section>
 
     {#- ============================================================ 2. add the token -#}
@@ -315,6 +316,9 @@
         <li>If the runner restarts, running bots stop and don't come back by themselves. The editor says <em>The runner no longer has this run</em>. Press Run again.</li>
       </ul>
       {% call callout("tip", "Need a bot that is always online?") %}Download <code>main.py</code> and run it on your own computer or a server, where nothing stops it. The next two sections show how.{% endcall %}
+      {%- if show_partnership %}
+      {% call callout("note", "Free hosting on FluxerHost.") %}FluxerHost gives free bot hosting, and it is where the runner behind {{ app_name }} runs. <a href="/fluxerhost">See how Run works there, and how to host your own bot.</a>{% endcall %}
+      {%- endif %}
     </section>
 
     {#- ============================================================ 6. download -#}
@@ -459,6 +463,10 @@ sudo journalctl -u mybot -f{% endcall %}
             <li>Start it, and read its logs to see <em>Bot is online!</em>.</li>
           </ol>
           <p>Choose a service that keeps the program running all the time. Some free plans put programs to sleep, which would take your bot offline.</p>
+          {%- if show_partnership %}
+          <p>FluxerHost is one that gives free bot hosting for Fluxer bots. <a href="/fluxerhost">Here is how it fits with {{ app_name }}.</a></p>
+          {%- endif %}
+          <p>If your bot uses the <em>remember</em> block, it keeps its values in <code>saved_variables.json</code> next to <code>main.py</code>. Pick a plan where that folder is kept between starts, or the values start over every time.</p>
         </div>
       </details>
 
@@ -623,6 +631,21 @@ sudo journalctl -u mybot -f{% endcall %}
       <p class="try"><strong>Try it:</strong> use <em>when the clock reaches 09:00 every day</em> with your time zone, and snap <em>send</em> <code>Good morning! It is $botName time</code> <em>to channel</em> your channel's ID under it.</p>
     </section>
 
+    <section class="doc" id="remember" aria-labelledby="h-remember">
+      <h2 id="h-remember">Remember variables between runs</h2>
+      <p>A variable normally starts again from its first value (<code>0</code>, or an empty list) every time the bot starts. If your bot counts coins, levels or points, that isn't what you want. The <strong>remember … even after the bot restarts</strong> block in the <em>Variables</em> family tells the bot to keep a variable, so that when you stop it and run it again, the variable still has the value it had.</p>
+      <ul class="checks">
+        <li>{{ icon("check-circle") }}<span><strong>One block for each variable.</strong> Put it anywhere on its own, not under an event, and choose the variable (or list) in its menu. A variable you don't ask to remember behaves as before.</span></li>
+        <li>{{ icon("check-circle") }}<span><strong>The bot saves it by itself.</strong> Every block that changes a remembered variable (<em>set</em>, <em>change</em>, <em>add to list</em> and so on) saves it right away, and the bot gives it back when it starts. Stop, Restart, running it again tomorrow: the value stays.</span></li>
+        <li>{{ icon("check-circle") }}<span><strong>What can be kept.</strong> Numbers, text, yes/no values and lists of those (a list can hold lists, up to three deep). A bot can remember up to {{ saved_max_variables }} variables and {{ "{:,}".format(saved_max_chars) }} characters in all. If it goes over, the bot keeps working, says so once in the console and stops saving.</span></li>
+        <li>{{ icon("check-circle") }}<span><strong>See and forget what is saved.</strong> Open the <strong>Files</strong> tab and look at <em>Saved variables</em>. Press the bin to forget one value, or <em>Forget all</em> to start fresh. The bot has to be stopped first, because a running bot would just save its values again.</span></li>
+        <li>{{ icon("check-circle") }}<span><strong>Where it lives here.</strong> The runner reads the values from your bot every few seconds while it runs, and when it stops, and {{ app_name }} keeps them in its database next to the bot. So they survive a restart of the runner, a new version of the site, or a change of the server that runs bots. If the runner itself crashes, the last few seconds of changes can be lost.</span></li>
+        <li>{{ icon("check-circle") }}<span><strong>In the file you download.</strong> A downloaded bot keeps its values in a small file called <code>saved_variables.json</code>, next to <code>main.py</code>. Keep that file between runs (a host that wipes the folder every time it starts would also wipe the values) and delete it to make the bot start over.</span></li>
+        <li>{{ icon("check-circle") }}<span><strong>Who can see it.</strong> The values are private to the bot. People you share the bot with can see them in the Files tab if they may manage files, see the console or run the bot, and only people who may run it can forget them. Values are removed when you remove the bot or delete your data.</span></li>
+      </ul>
+      <p class="try"><strong>Try it:</strong> make a command <em>coins</em> with <em>change</em> <code>coins</code> <em>by</em> <code>1</code> and <em>reply with</em> <code>You have $var coins coins</code>, and add <em>remember</em> <code>coins</code> <em>even after the bot restarts</em>. Run the bot, type <code>!coins</code> a few times, press <em>Stop</em>, then <em>Run</em> and type it again. It goes on from where it was.</p>
+    </section>
+
     <section class="doc" id="sharing" aria-labelledby="h-sharing">
       <h2 id="h-sharing">Sharing a bot with other people</h2>
       <p>You can let friends help build your bot without ever giving them your bot's token. Open a bot and press <strong>Share</strong>.</p>
@@ -731,6 +754,7 @@ sudo journalctl -u mybot -f{% endcall %}
         <li>Up to <strong>{{ limits.max_files }} files</strong> per bot, <strong>{{ (limits.max_file_bytes / 1048576) | round(1) | string | replace(".0", "") }} MB</strong> each and <strong>{{ (limits.max_total_bytes / 1048576) | round(1) | string | replace(".0", "") }} MB</strong> in total.</li>
         <li>After you upload a file, its name appears in the dropdown of blocks that use files, such as <strong>reply with image</strong> and the JSON blocks. The Files tab shows which files your blocks use.</li>
         <li>Files come with you in the <code>.zip</code>, inside the <code>assets</code> folder.</li>
+        <li>Under the files you find <strong>Saved variables</strong>: the values your bot remembers between runs. See <a href="#remember">Remember variables between runs</a>.</li>
       </ul>
 
       <h2 class="h-sub" id="manage">Manage your bots</h2>
@@ -739,7 +763,7 @@ sudo journalctl -u mybot -f{% endcall %}
       <ul>
         <li><strong>Rename</strong> changes the name you see here. The bot's name on Fluxer stays the same.</li>
         <li><strong>Replace token</strong> is for when you pressed Regenerate on Fluxer. The old token stops working at that moment, so paste the new one here and the bot works again.</li>
-        <li><strong>Remove bot</strong> deletes it from {{ app_name }} with its blocks, files and saved token. Your bot on Fluxer is not touched.</li>
+        <li><strong>Remove bot</strong> deletes it from {{ app_name }} with its blocks, files, saved token and the values it remembers. Your bot on Fluxer is not touched.</li>
         <li><strong>Delete my data</strong> at the bottom of the page removes your account and everything in it. It stops your running bots first.</li>
       </ul>
     </section>
@@ -878,7 +902,7 @@ sudo journalctl -u mybot -f{% endcall %}
       </details>
       <details class="qa">
         <summary>Will my variables and lists be remembered?</summary>
-        <div class="qa-body"><p>Only while the bot runs. When it stops or restarts, they start from their first value again. For anything that must survive a restart, keep it in a JSON file you read with the JSON blocks.</p></div>
+        <div class="qa-body"><p>Yes, when you ask for it. Add a <strong>remember … even after the bot restarts</strong> block for each variable or list you want to keep, and it keeps its value when the bot stops, restarts or is run again. A variable without that block starts from its first value every time. <a href="#remember">Remember variables between runs</a> says how it works.</p></div>
       </details>
       <details class="qa">
         <summary>Can I make a block that isn't in the list?</summary>

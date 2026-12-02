@@ -675,7 +675,8 @@ class TestVariables:
         self.make(page, "variables", "score")
         assert self.names(page) == [["score", ""]]
         page.wait_for_function("() => window.sffEditor.blocks.workspace().getToolbox().getFlyout().isVisible()")
-        assert list_types(page) == ["sff_set_variable", "sff_change_variable", "sff_variable"]
+        # (the "remember" block comes with the others once there is a variable it could keep)
+        assert list_types(page) == ["sff_set_variable", "sff_change_variable", "sff_variable", "sff_remember"]
         wait_for_version(page, 1)
         assert stored(page.bot_id).workspace["variables"][0]["name"] == "score"
         assert_quiet(page)

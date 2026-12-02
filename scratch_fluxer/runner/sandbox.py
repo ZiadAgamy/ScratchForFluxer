@@ -16,10 +16,13 @@ import contextlib
 import os
 import shutil
 import signal
+import stat
 import sys
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
+
+from .. import saved
 
 CHILD = Path(__file__).with_name("child.py")
 _PASS_THROUGH = ("SSL_CERT_FILE", "SSL_CERT_DIR")  # a runner behind its own certificate authority needs these
@@ -86,9 +89,15 @@ def environment(
 
 
 def write_run_folder(
-    base: Path, bot_id: str, code: str, files: Sequence[tuple[str, bytes]], owner: tuple[int, int] | None = None
+    base: Path,
+    bot_id: str,
+    code: str,
+    files: Sequence[tuple[str, bytes]],
+    owner: tuple[int, int] | None = None,
+    saved_text: str | None = None,
 ) -> Path:
-    """Make ``<base>/<bot id>/`` with ``main.py`` and ``assets/<name>``, replacing whatever an earlier run left there.
+    """Make ``<base>/<bot id>/`` with ``main.py``, ``assets/<name>`` and, for a bot that remembers variables, the file
+    with the values it remembered (``saved_text``), replacing whatever an earlier run left there.
     The folder is private to the bot's user (and so to the runner)."""
     directory = base / bot_id
     if directory.exists():
@@ -96,6 +105,8 @@ def write_run_folder(
     base.mkdir(parents=True, exist_ok=True)
     directory.mkdir(mode=0o700)
     paths: list[tuple[Path, bytes]] = [(directory / "main.py", code.encode("utf-8"))]
+    if saved_text:
+        paths.append((directory / saved.FILE_NAME, saved_text.encode("utf-8")))
     if files:
         (directory / "assets").mkdir(mode=0o700)
         paths.extend((directory / "assets" / name, data) for name, data in files)
@@ -108,6 +119,33 @@ def write_run_folder(
             os.chown(path, *owner)
         keep_the_list_of_folders_private(base)
     return directory
+
+
+def read_saved(directory: Path) -> str | None:
+    """What the bot has remembered, read from its folder: the values as ``saved.dumps`` writes them, or ``None`` when
+    there is no file, or what is in it can't be used (the earlier values are then kept, not lost).
+
+    The bot may do anything to its own folder, so the file is opened as a plain file that nothing else points at: a link
+    to somebody else's file, a pipe, or a second name for a file of the runner's is not read at all."""
+    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+    try:
+        descriptor = os.open(directory / saved.FILE_NAME, flags)
+    except OSError:
+        return None
+    try:
+        info = os.fstat(descriptor)
+        if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or info.st_size > saved.MAX_CHARS * 6:
+            return None
+        with os.fdopen(descriptor, "rb", closefd=False) as handle:
+            data = handle.read(saved.MAX_CHARS * 6 + 1)
+    except OSError:
+        return None
+    finally:
+        os.close(descriptor)
+    try:
+        return saved.dumps(saved.loads(data))
+    except saved.Invalid:
+        return None
 
 
 def keep_the_list_of_folders_private(base: Path) -> None:
