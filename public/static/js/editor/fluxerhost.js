@@ -16,16 +16,16 @@
   var E = window.sffEditor;
   var el = E.el;
 
-  var HOST_URL = "https://docs.google.com/forms/d/e/1FAIpQLSfkDWvm8BYuEAClpWq3tAuKvVOxtyzbQruLsMujJZL5inu-sA/viewform?usp=send_form";
+  var HOST_URL = "https://fluxer.host";
   var PAGE_URL = "/fluxerhost";
   var STORE_KEY = "fluxerhost-popup";
   var DELAY_MS = 600; /* long enough for the browser to start the download first */
 
   var TEXT = {
-    headline: "Want to host your bot 24/7?",
-    line: "FluxerHost gives free bot hosting. Apply to host your own Fluxer bot.",
+    headline: "Want to host your bot 24/7 hours?",
+    line: "FluxerHost gives free bot hosting, and you can host your own Fluxer bot.",
     note: "Scratch For Fluxer uses FluxerHost too. :)",
-    button: "Apply for FluxerHost",
+    button: "Try FluxerHost",
     more: "How does it work?",
     never: "Don't show this again",
     close: "Close",

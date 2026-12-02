@@ -390,8 +390,9 @@ class TestTheFiles:
 # ================================================================================================== the changelog lines
 class TestTheChangelogLines:
     def test_a_line_about_the_partnership_only_shows_where_the_partnership_does(self):
-        without = changelog.entries()[0]["changes"]
-        with_it = changelog.entries(partnership=True)[0]["changes"]
+        # The partnership line is in the second entry (2026-12-01), not the first (2026-12-02)
+        without = changelog.entries()[1]["changes"]
+        with_it = changelog.entries(partnership=True)[1]["changes"]
         assert len(with_it) == len(without) + 1
         extra = [c["text"] for c in with_it if c not in without]
         assert len(extra) == 1 and "FluxerHost" in extra[0]
