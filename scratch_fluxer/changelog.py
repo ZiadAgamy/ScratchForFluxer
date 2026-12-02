@@ -18,6 +18,29 @@ KINDS = {"new": "New", "improved": "Improved", "fixed": "Fixed", "docs": "Docs"}
 
 ENTRIES: list[dict[str, Any]] = [
     {
+        "date": "2026-12-02",
+        "title": "A cozy winter theme for the season",
+        "summary": "The site now has a festive winter/Christmas theme with a warm colour palette, gentle snowfall, and a toggle in the header to turn it on or off. It appears automatically in December and can be controlled via the WINTER_THEME environment variable.",
+        "changes": [
+            (
+                "new",
+                "A winter theme with frosty greens, warm gold accents, and subtle snowfall animations.",
+            ),
+            (
+                "new",
+                "A snowflake button in the header to toggle the theme on or off (your choice is remembered).",
+            ),
+            (
+                "new",
+                "WINTER_THEME environment variable: set to \"on\", \"off\", or \"auto\" (default: auto-enabled in December).",
+            ),
+            (
+                "improved",
+                "The theme respects prefers-reduced-motion: snowfall and sparkles pause when the system asks for less motion.",
+            ),
+        ],
+    },
+    {
         "date": "2026-12-01",
         "title": "Remember variables, send embeds anywhere and reply to your own messages",
         "summary": "A bot can keep its variables after it stops, send an embed to any channel and reply to its own messages. The site now uses Fluxer's new address, fluxer.com.",
