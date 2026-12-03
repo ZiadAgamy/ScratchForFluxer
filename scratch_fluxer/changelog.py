@@ -18,6 +18,25 @@ KINDS = {"new": "New", "improved": "Improved", "fixed": "Fixed", "docs": "Docs"}
 
 ENTRIES: list[dict[str, Any]] = [
     {
+        "date": "2026-12-03",
+        "title": "A Christmas theme",
+        "summary": "Pine-green nights, cranberry buttons, twinkling lights and falling snow, from 1 December to 6 January. Switch it with the tree button in the header.",
+        "changes": [
+            (
+                "new",
+                "A Christmas theme: a deep pine-green look with cranberry and gold, a string of twinkling lights under the header, a Santa hat on the logo and soft snow that falls in three depths and swirls when you move the mouse.",
+            ),
+            (
+                "new",
+                "The tree button in the header turns the theme on or off, and your choice is remembered in this browser. By default it is on from 1 December to 6 January.",
+            ),
+            (
+                "improved",
+                "The editor keeps its normal look, so the theme never gets in the way of your blocks. With “reduce motion” turned on, the snow stands still and the lights stop twinkling.",
+            ),
+        ],
+    },
+    {
         "date": "2026-12-01",
         "title": "Remember variables, send embeds anywhere and reply to your own messages",
         "summary": "A bot can keep its variables after it stops, send an embed to any channel and reply to its own messages. The site now uses Fluxer's new address, fluxer.com.",

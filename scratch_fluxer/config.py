@@ -101,6 +101,9 @@ class Settings(BaseSettings):
     #: page. Off unless SHOW_PARTNERSHIP_TEXT=true, so a copy of this project (a fork) shows none of it and /fluxerhost
     #: answers "page not found". The official site turns it on.
     show_partnership_text: bool = False
+    #: The Christmas theme: "on" (always on by default), "off" (always off by default) or "auto" (on from 1 December to
+    #: 6 January). People can always switch it themselves with the tree button in the header.
+    christmas_theme: Literal["on", "off", "auto"] = "auto"
 
     # --- database ------------------------------------------------------------
     database_url: str | None = None
@@ -200,6 +203,13 @@ class Settings(BaseSettings):
         if isinstance(value, bool):
             return value
         return str(value).strip().lower() in {"1", "true", "yes", "on"}
+
+    @field_validator("christmas_theme", mode="before")
+    @classmethod
+    def _christmas_theme_is_auto_unless_clear(cls, value: object) -> str:
+        """A decoration must never stop the site from starting: anything but on/off means "auto"."""
+        text = str(value).strip().lower()
+        return text if text in {"on", "off"} else "auto"
 
     @field_validator("fluxer_api_url", "fluxer_web_url", "fluxer_media_url", "fluxer_static_url", mode="after")
     @classmethod
