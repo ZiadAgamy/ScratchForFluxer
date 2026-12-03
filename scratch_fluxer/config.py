@@ -101,10 +101,9 @@ class Settings(BaseSettings):
     #: page. Off unless SHOW_PARTNERSHIP_TEXT=true, so a copy of this project (a fork) shows none of it and /fluxerhost
     #: answers "page not found". The official site turns it on.
     show_partnership_text: bool = False
-    #: Winter/Christmas theme. When true, the theme is enabled by default (users can still toggle it off).
-    #: When false, the theme is disabled by default (users can still toggle it on).
-    #: Set to "auto" to enable only during December.
-    winter_theme: Literal["on", "off", "auto"] = "auto"
+    #: The Christmas theme: "on" (always on by default), "off" (always off by default) or "auto" (on from 1 December to
+    #: 6 January). People can always switch it themselves with the tree button in the header.
+    christmas_theme: Literal["on", "off", "auto"] = "auto"
 
     # --- database ------------------------------------------------------------
     database_url: str | None = None
@@ -205,14 +204,12 @@ class Settings(BaseSettings):
             return value
         return str(value).strip().lower() in {"1", "true", "yes", "on"}
 
-    @field_validator("winter_theme", mode="before")
+    @field_validator("christmas_theme", mode="before")
     @classmethod
-    def _validate_winter_theme(cls, value: object) -> Literal["on", "off", "auto"]:
-        if isinstance(value, str):
-            v = value.strip().lower()
-            if v in {"on", "off", "auto"}:
-                return v  # type: ignore[return-value]
-        return "auto"
+    def _christmas_theme_is_auto_unless_clear(cls, value: object) -> str:
+        """A decoration must never stop the site from starting: anything but on/off means "auto"."""
+        text = str(value).strip().lower()
+        return text if text in {"on", "off"} else "auto"
 
     @field_validator("fluxer_api_url", "fluxer_web_url", "fluxer_media_url", "fluxer_static_url", mode="after")
     @classmethod

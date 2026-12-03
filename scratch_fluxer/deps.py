@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session
 
 from .config import PACKAGE_DIR, PUBLIC_DIR, SESSION_MAX_AGE, Settings, get_settings
 from .db import db_run
+from .festive import default_on as festive_default_on
 from .fluxer_api import avatar_url
 from .models import User
 from .security import (
@@ -244,7 +245,7 @@ def render(request: Request, name: str, context: dict[str, Any] | None = None, s
         "fluxer_web_url": settings.fluxer_web_url,
         "community_url": settings.community_url,
         "show_partnership": settings.show_partnership_text,
-        "winter_theme": settings.winter_theme,
+        "festive_on": festive_default_on(settings.christmas_theme),
         "user": getattr(request.state, "auth_user", None) or None,
     }
     ctx.update(context or {})

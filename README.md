@@ -173,6 +173,7 @@ The settings are environment variables. Use [`.env.example`](.env.example) as a 
 | `CONTACT_URL` | none | Shown on the privacy page (`mailto:` or a link) |
 | `COMMUNITY_URL` | this project's server | The community link in the footer. Empty hides it |
 | `SHOW_PARTNERSHIP_TEXT` | `false` | `true` shows the FluxerHost partnership of the official site: a pop-up after someone downloads their code, a footer link and the `/fluxerhost` page. Off, nothing is shown and `/fluxerhost` answers "page not found" (so your fork doesn't carry it) |
+| `CHRISTMAS_THEME` | `auto` | The Christmas theme (pine-green night, cranberry and gold, falling snow, string lights): `on` or `off` for everyone by default, `auto` for 1 December to 6 January. Anyone can switch it with the tree button in the header |
 
 ---
 

@@ -18,25 +18,21 @@ KINDS = {"new": "New", "improved": "Improved", "fixed": "Fixed", "docs": "Docs"}
 
 ENTRIES: list[dict[str, Any]] = [
     {
-        "date": "2026-12-02",
-        "title": "A cozy winter theme for the season",
-        "summary": "The site now has a festive winter/Christmas theme with a warm colour palette, gentle snowfall, and a toggle in the header to turn it on or off. It appears automatically in December and can be controlled via the WINTER_THEME environment variable.",
+        "date": "2026-12-03",
+        "title": "A Christmas theme",
+        "summary": "Pine-green nights, cranberry buttons, twinkling lights and falling snow, from 1 December to 6 January. Switch it with the tree button in the header.",
         "changes": [
             (
                 "new",
-                "A winter theme with frosty greens, warm gold accents, and subtle snowfall animations.",
+                "A Christmas theme: a deep pine-green look with cranberry and gold, a string of twinkling lights under the header, a Santa hat on the logo and soft snow that falls in three depths and swirls when you move the mouse.",
             ),
             (
                 "new",
-                "A snowflake button in the header to toggle the theme on or off (your choice is remembered).",
-            ),
-            (
-                "new",
-                "WINTER_THEME environment variable: set to \"on\", \"off\", or \"auto\" (default: auto-enabled in December).",
+                "The tree button in the header turns the theme on or off, and your choice is remembered in this browser. By default it is on from 1 December to 6 January.",
             ),
             (
                 "improved",
-                "The theme respects prefers-reduced-motion: snowfall and sparkles pause when the system asks for less motion.",
+                "The editor keeps its normal look, so the theme never gets in the way of your blocks. With “reduce motion” turned on, the snow stands still and the lights stop twinkling.",
             ),
         ],
     },
