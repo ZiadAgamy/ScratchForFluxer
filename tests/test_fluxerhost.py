@@ -454,11 +454,11 @@ class TestTheOldAddressIsGone:
         assert not found, "\n".join(found)
 
     def test_the_defaults_are_the_new_address(self, settings):
-        assert settings.fluxer_api_url == "https://api.fluxer.com/v1"
-        assert settings.fluxer_web_url == "https://web.fluxer.com"
+        assert settings.fluxer_api_url == "https://fluxer.com/api"
+        assert settings.fluxer_web_url == "https://fluxer.com"
         for name in ("fluxer_oauth_authorize_url", "fluxer_oauth_token_url", "fluxer_oauth_userinfo_url", "fluxer_oauth_revoke_url"):
-            assert getattr(settings, name).startswith("https://api.fluxer.com/v1/oauth2/"), name
+            assert getattr(settings, name).startswith("https://fluxer.com/api/oauth2/"), name
 
     def test_the_site_links_to_the_new_one(self, client):
         page = client.get("/").text
-        assert "https://web.fluxer.com" in page and not self.OLD.search(page)
+        assert "https://fluxer.com" in page and not self.OLD.search(page)
