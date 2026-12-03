@@ -1,0 +1,224 @@
+/* ==========================================================================
+   Scratch For Fluxer - Winter/Christmas Theme
+   A cozy seasonal overlay that respects the existing design system.
+   ========================================================================== */
+
+/* Winter theme variables - activated via [data-theme="winter"] on <html> */
+[data-theme="winter"] {
+  /* Softer, warmer dark background with a hint of pine green */
+  --hue: 258;
+  --bg-page: hsl(150 12% 4%);
+  --bg-raised: hsl(150 10% 7%);
+  --bg-panel: hsl(150 9% 10%);
+  --bg-field: hsl(150 8% 14%);
+  --bg-hover: hsl(150 8% 18%);
+  --line: hsl(150 7% 22%);
+  --line-strong: hsl(150 7% 30%);
+
+  --text: hsl(150 15% 96%);
+  --text-2: hsl(150 8% 76%);
+  --text-3: hsl(150 6% 62%);
+
+  /* Warm gold accent instead of blue - like Christmas lights */
+  --accent: #e8b000;
+  --accent-solid: #d4a000;
+  --accent-hi: #ffd033;
+  --accent-lo: #b88c00;
+  --accent-wash: rgb(232 176 0 / 0.18);
+
+  /* Seasonal status colours */
+  --ok: #4ade80;
+  --warn: #fbbf24;
+  --danger: #f87171;
+  --danger-solid: #dc2626;
+
+  /* Frosted block category colours */
+  --cat-events: #e8b000;       /* gold */
+  --cat-bot: #60a5fa;          /* icy blue */
+  --cat-messages: #c084fc;     /* frost purple */
+  --cat-info: #22d3ee;         /* cyan */
+  --cat-community: #4ade80;    /* pine green */
+  --cat-threads: #f472b6;      /* rose */
+  --cat-control: #fb923c;      /* amber */
+  --cat-operators: #34d399;    /* emerald */
+  --cat-variables: #f87171;    /* red */
+  --cat-lists: #f472b6;        /* pink */
+  --cat-data: #06b6d4;         /* cyan */
+
+  --ink-on-block: #1a1500;
+}
+
+/* Winter decorative elements */
+[data-theme="winter"] .site-header {
+  background: hsl(150 10% 5% / 0.9);
+  border-bottom: 1px solid hsl(150 7% 25%);
+  position: relative;
+}
+
+[data-theme="winter"] .site-header::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(ellipse at 10% 20%, rgb(232 176 0 / 0.08) 0%, transparent 50%),
+    radial-gradient(ellipse at 90% 80%, rgb(96 165 250 / 0.06) 0%, transparent 50%);
+  pointer-events: none;
+}
+
+[data-theme="winter"] .site-footer {
+  background: hsl(150 10% 5%);
+  border-top: 1px solid hsl(150 7% 25%);
+}
+
+[data-theme="winter"] .panel {
+  background: hsl(150 9% 10%);
+  border: 1px solid hsl(150 7% 22%);
+  box-shadow:
+    0 0 0 1px hsl(150 7% 22%),
+    inset 0 1px 0 hsl(150 10% 15%);
+}
+
+/* Snowflake decorations */
+[data-theme="winter"] .winter-snowflake {
+  position: fixed;
+  top: -20px;
+  pointer-events: none;
+  z-index: 1;
+  color: rgb(255 255 255 / 0.6);
+  animation: winter-fall linear infinite;
+  font-size: 1rem;
+  user-select: none;
+}
+
+[data-theme="winter"] .winter-snowflake:nth-child(odd) {
+  animation-name: winter-fall-sway;
+}
+
+@keyframes winter-fall {
+  to {
+    transform: translateY(100vh) rotate(360deg);
+    opacity: 0;
+  }
+}
+
+@keyframes winter-fall-sway {
+  0% { transform: translateY(0) rotate(0deg) translateX(0); opacity: 0.6; }
+  25% { transform: translateY(25vh) rotate(90deg) translateX(15px); opacity: 0.8; }
+  50% { transform: translateY(50vh) rotate(180deg) translateX(0); opacity: 0.7; }
+  75% { transform: translateY(75vh) rotate(270deg) translateX(-15px); opacity: 0.5; }
+  100% { transform: translateY(100vh) rotate(360deg) translateX(0); opacity: 0; }
+}
+
+/* Winter theme toggle button */
+.winter-toggle {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-md);
+  background: var(--bg-panel);
+  color: var(--text);
+  cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s, transform 0.1s;
+}
+
+.winter-toggle:hover {
+  background: var(--bg-hover);
+  border-color: var(--accent-hi);
+}
+
+.winter-toggle:active {
+  transform: scale(0.95);
+}
+
+.winter-toggle:focus-visible {
+  outline: 2px solid var(--accent-hi);
+  outline-offset: 2px;
+}
+
+.winter-toggle .ph-fill {
+  font-size: 1.25rem;
+  transition: transform 0.3s ease, color 0.3s ease;
+}
+
+[data-theme="winter"] .winter-toggle .ph-fill {
+  color: var(--accent);
+  transform: rotate(180deg);
+}
+
+.winter-toggle[aria-pressed="true"] .ph-fill {
+  color: var(--accent);
+}
+
+/* Subtle winter glow on interactive elements */
+[data-theme="winter"] .btn-primary {
+  --btn-bg: var(--accent-solid);
+  --btn-bg-hover: #c49400;
+  --btn-lip: var(--accent-lo);
+  box-shadow: 0 2px 0 var(--btn-lip), 0 0 12px rgb(232 176 0 / 0.3);
+}
+
+[data-theme="winter"] .btn-primary:hover {
+  box-shadow: 0 2px 0 var(--btn-lip), 0 0 18px rgb(232 176 0 / 0.5);
+}
+
+[data-theme="winter"] .input:focus,
+[data-theme="winter"] .textarea:focus,
+[data-theme="winter"] .select:focus {
+  box-shadow: 0 0 0 3px var(--accent-wash), 0 0 16px rgb(232 176 0 / 0.15);
+}
+
+/* Winter-themed alert accents */
+[data-theme="winter"] .alert {
+  border-color: color-mix(in srgb, var(--tone) 45%, transparent);
+  background: color-mix(in srgb, var(--tone) 14%, var(--bg-panel));
+}
+
+/* Frosted card effect */
+[data-theme="winter"] .blk {
+  box-shadow:
+    inset 0 1.5px 0 var(--blk-hi),
+    0 3px 0 var(--blk-lip),
+    inset 0 0 20px rgb(255 255 255 / 0.05);
+}
+
+/* Holiday logo sparkle */
+[data-theme="winter"] .brand img {
+  animation: winter-sparkle 3s ease-in-out infinite;
+}
+
+@keyframes winter-sparkle {
+  0%, 100% { filter: drop-shadow(0 0 0 transparent); }
+  50% { filter: drop-shadow(0 0 8px rgb(232 176 0 / 0.8)); }
+}
+
+/* Reduced motion respect */
+@media (prefers-reduced-motion: reduce) {
+  [data-theme="winter"] .winter-snowflake {
+    animation: none !important;
+    opacity: 0.3;
+  }
+
+  [data-theme="winter"] .brand img {
+    animation: none !important;
+  }
+
+  [data-theme="winter"] .winter-toggle .ph-fill {
+    transition: none !important;
+  }
+}
+
+/* Make sure snowflakes don't interfere with content */
+[data-theme="winter"] main {
+  position: relative;
+  z-index: 10;
+}
+
+[data-theme="winter"] .site-header,
+[data-theme="winter"] .site-footer {
+  position: relative;
+  z-index: 20;
+}
