@@ -17,7 +17,7 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass
 from typing import Any
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlsplit
 
 import httpx
 
@@ -51,6 +51,27 @@ class FluxerAuthError(FluxerError):
 class InvalidBotToken(FluxerError):
     user_message = (
         "Fluxer rejected this bot token. Check that you copied the whole token and that it hasn't been reset."
+    )
+
+
+_PUBLIC_FLUXER_HOST = "fluxer.com"
+
+
+def rejected_bot_token_message(settings: Settings) -> str:
+    """What to say when Fluxer won't take a token.
+
+    On the public Fluxer the common reason is a token from someone's own instance, which can never work here,
+    so say that instead of blaming the token. A copy of the site pointed at another instance keeps the plain
+    message.
+    """
+    host = (urlsplit(settings.fluxer_api_url).hostname or "").lower()
+    if host != _PUBLIC_FLUXER_HOST and not host.endswith(f".{_PUBLIC_FLUXER_HOST}"):
+        return InvalidBotToken.user_message
+    return (
+        "Fluxer didn't accept this bot token. This site only works with bots on fluxer.com, so a token from a "
+        "self-hosted Fluxer won't work here. To use your own instance, run your own copy of the site: see the "
+        "README, section 3. If your bot is on fluxer.com, check that you copied the whole token and that it "
+        "hasn't been reset."
     )
 
 
@@ -207,7 +228,7 @@ async def verify_bot_token(
             log.warning("bot token check failed: %s", type(exc).__name__)
             raise FluxerUnavailable() from exc
     if resp.status_code in (401, 403):
-        raise InvalidBotToken()
+        raise InvalidBotToken(rejected_bot_token_message(settings))
     if resp.status_code == 429:
         raise FluxerError("Fluxer is rate-limiting requests right now. Wait a few seconds and try again.")
     if resp.status_code >= 500:
