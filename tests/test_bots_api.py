@@ -69,7 +69,20 @@ class TestVerify:
 
     def test_fluxer_rejects_the_token(self, me, fluxer):
         r = me.post("/api/bots/verify", json={"token": "333333333333333333.ZZZZZZZZZZZZZZZZZZZZZZZZZZ"}, headers=me.h)
-        assert r.status_code == 400 and "rejected" in r.json()["detail"]
+        detail = r.json()["detail"]
+        assert r.status_code == 400
+        # On the public Fluxer the likely reason is a token from another instance, so the message says that
+        # first and still covers a token from fluxer.com that is simply wrong.
+        assert "only works with bots on fluxer.com" in detail and "self-hosted Fluxer" in detail
+        assert "copied the whole token" in detail
+
+    def test_a_copy_on_another_instance_keeps_the_plain_message(self):
+        settings = get_settings().model_copy(update={"fluxer_api_url": "https://chat.example.com/api/v1"})
+        assert fx.rejected_bot_token_message(settings) == fx.InvalidBotToken.user_message
+
+    def test_the_public_site_names_the_instance_problem(self):
+        message = fx.rejected_bot_token_message(get_settings())
+        assert "fluxer.com" in message and "self-hosted Fluxer" in message
 
     def test_a_token_that_is_not_a_bot_token(self, me, fluxer):
         fluxer.apps[TOKEN] = {**application(), "bot": None}
