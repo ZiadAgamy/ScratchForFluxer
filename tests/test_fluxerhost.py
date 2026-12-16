@@ -172,6 +172,9 @@ class TestWhenItIsOn:
         assert page.count('class="fh-step') == 4 and 'class="fh-step is-host"' in page
         for word in ("runner", "signed", "FLUXER_TOKEN", "main.py", "requirements.txt", "saved_variables.json"):
             assert word in page, word
+        # FluxerHost deploys from a repository after you apply, so the page must not say you upload files there.
+        assert "Bot Hosting" in page and "repository" in page
+        assert "Upload the files" not in page
 
     def test_every_link_to_fluxerhost_opens_safely_in_a_new_tab(self, on, client):
         page = client.get("/fluxerhost").text
