@@ -112,13 +112,15 @@ class Settings(BaseSettings):
     # --- Fluxer --------------------------------------------------------------
     fluxer_client_id: str | None = None
     fluxer_client_secret: str | None = None
-    fluxer_oauth_authorize_url: str = "https://fluxer.com/api/oauth2/authorize"
-    fluxer_oauth_token_url: str = "https://fluxer.com/api/oauth2/token"  # noqa: S105 - a URL, not a secret
-    fluxer_oauth_userinfo_url: str = "https://fluxer.com/api/oauth2/userinfo"
-    fluxer_oauth_revoke_url: str = "https://fluxer.com/api/oauth2/token/revoke"
+    # Fluxer's docs put every API path under /v1 below the instance's api_public address, and fluxer.com's
+    # /.well-known/fluxer gives that address as https://fluxer.com/api (checked 16 Dec 2026).
+    fluxer_oauth_authorize_url: str = "https://fluxer.com/api/v1/oauth2/authorize"
+    fluxer_oauth_token_url: str = "https://fluxer.com/api/v1/oauth2/token"  # noqa: S105 - a URL, not a secret
+    fluxer_oauth_userinfo_url: str = "https://fluxer.com/api/v1/oauth2/userinfo"
+    fluxer_oauth_revoke_url: str = "https://fluxer.com/api/v1/oauth2/token/revoke"
     fluxer_oauth_scope: str = "identify"
     fluxer_oauth_pkce: bool = True
-    fluxer_api_url: str = "https://fluxer.com/api"
+    fluxer_api_url: str = "https://fluxer.com/api/v1"
     fluxer_web_url: str = "https://fluxer.com"
     fluxer_media_url: str = "https://fluxerusercontent.com"
     fluxer_static_url: str = "https://fluxerstatic.com"
