@@ -113,6 +113,8 @@
         <li>{{ icon("check-circle") }}<span>About <strong>ten minutes</strong>.</span></li>
       </ul>
 
+      {% call callout("note", "This site talks to fluxer.com.") %}It only works with bots on fluxer.com. If you host Fluxer yourself, run your own copy of the project: the README covers it in <a href="https://github.com/ZiadAgamy/ScratchForFluxer#3-connect-a-self-hosted-fluxer" target="_blank" rel="noopener noreferrer">section 3</a>. Two things catch people there: the redirect URI must match your site's address exactly (<code>localhost</code>, not <code>127.0.0.1</code>), and a token made on one instance is rejected by another.{% endcall %}
+
       <details class="words">
         <summary>{{ icon("book-open-text") }}<span>Words you will see</span>{{ icon("caret-down") }}</summary>
         <dl>
@@ -781,6 +783,7 @@ sudo journalctl -u mybot -f{% endcall %}
             <li>Copy the <strong>whole</strong> token, including the number, the dot and everything after it. No spaces at the start or the end.</li>
             <li>If you pressed Regenerate since you copied it, the old token is dead. Copy the newest one.</li>
             <li>If you aren't sure, press Regenerate on Fluxer again and paste the fresh token.</li>
+            <li><strong>Is your bot on a self-hosted Fluxer?</strong> This site talks to fluxer.com, so a token from your own instance is rejected here. Run your own copy of the site instead: README, <a href="https://github.com/ZiadAgamy/ScratchForFluxer#3-connect-a-self-hosted-fluxer" target="_blank" rel="noopener noreferrer">section 3</a>.</li>
           </ul>
         </div>
       </details>
