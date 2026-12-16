@@ -393,10 +393,12 @@ class TestTheFiles:
 # ================================================================================================== the changelog lines
 class TestTheChangelogLines:
     def test_a_line_about_the_partnership_only_shows_where_the_partnership_does(self):
-        without = changelog.entries()[0]["changes"]
-        with_it = changelog.entries(partnership=True)[0]["changes"]
-        assert len(with_it) == len(without) + 1
-        extra = [c["text"] for c in with_it if c not in without]
+        # The newest entry is not always the one with a partnership line, so check the newest one that has it.
+        plain = {entry["date"]: entry["changes"] for entry in changelog.entries()}
+        with_it = next(e for e in changelog.entries(partnership=True) if len(e["changes"]) > len(plain[e["date"]]))
+        without = plain[with_it["date"]]
+        assert len(with_it["changes"]) == len(without) + 1
+        extra = [c["text"] for c in with_it["changes"] if c not in without]
         assert len(extra) == 1 and "FluxerHost" in extra[0]
         blob = " ".join(c["text"] for c in without)
         assert "FluxerHost" not in blob and "partnership" not in blob.lower()
@@ -457,10 +459,12 @@ class TestTheOldAddressIsGone:
         assert not found, "\n".join(found)
 
     def test_the_defaults_are_the_new_address(self, settings):
-        assert settings.fluxer_api_url == "https://fluxer.com/api"
+        # Fluxer's docs put every path under /v1 below the api_public address from /.well-known/fluxer
+        # (https://fluxer.com/api), so https://fluxer.com/api/v1 is the base every call starts from.
+        assert settings.fluxer_api_url == "https://fluxer.com/api/v1"
         assert settings.fluxer_web_url == "https://fluxer.com"
         for name in ("fluxer_oauth_authorize_url", "fluxer_oauth_token_url", "fluxer_oauth_userinfo_url", "fluxer_oauth_revoke_url"):
-            assert getattr(settings, name).startswith("https://fluxer.com/api/oauth2/"), name
+            assert getattr(settings, name).startswith("https://fluxer.com/api/v1/oauth2/"), name
 
     def test_the_site_links_to_the_new_one(self, client):
         page = client.get("/").text
