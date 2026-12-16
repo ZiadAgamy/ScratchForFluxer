@@ -59,7 +59,7 @@ ENTRIES: list[dict[str, Any]] = [
             ),
             (
                 "improved",
-                "Fluxer has moved to fluxer.com: the site, the runner, the docs and every link now use api.fluxer.com for the API and web.fluxer.com for the web app. People who run their own Fluxer can still point the site at it in the settings.",
+                "Fluxer has moved to fluxer.com: the site, the runner, the docs and every link now use fluxer.com, with the API at fluxer.com/api/v1 and the web app at fluxer.com. People who run their own Fluxer can still point the site at it in the settings.",
             ),
             (
                 "improved",
