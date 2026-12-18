@@ -605,10 +605,16 @@
     shell.setAttribute("data-flyout-more", below ? "yes" : "no");
     shell.setAttribute("data-flyout-less", above ? "yes" : "no");
     if (!open) return;
+    /* The list can be wider than the space the side panel leaves, and its right edge is then under the panel, so
+       the cues stop at the edge of what can be seen. */
+    var stage = shell.querySelector(".ed-stage");
+    var view = stage ? stage.getBoundingClientRect() : box;
+    var left = Math.round(box.left);
+    var right = Math.min(Math.round(box.right), Math.round(view.right));
     var cues = shell.querySelectorAll(".ed-flyout-cue");
     for (var j = 0; j < cues.length; j++) {
-      cues[j].style.left = Math.round(box.left) + "px";
-      cues[j].style.width = Math.round(box.width) + "px";
+      cues[j].style.left = left + "px";
+      cues[j].style.width = Math.max(80, right - left) + "px";
     }
   }
   /* The arrows page the list: one page on a tap, and a page every so often while held. */
