@@ -99,6 +99,9 @@
     {#- A chevron under the family rail while it has more families below it. editor.css styles it, main.js shows it. -#}
     <div class="ed-rail-more" aria-hidden="true">{{ icon("caret-down") }}</div>
 
+    {#- The same for a family's own list of blocks, which can run past the bottom of a short window. -#}
+    <div class="ed-flyout-more" aria-hidden="true">{{ icon("caret-down") }}</div>
+
     <div class="ed-tools" role="toolbar" aria-label="Workspace tools" id="ed-tools" hidden>
       <div class="ed-search" id="ed-search">
         {{ icon("magnifying-glass") }}

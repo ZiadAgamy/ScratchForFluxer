@@ -564,6 +564,7 @@
         rail.addEventListener("scroll", markRail, { passive: true });
       }
       markRail();
+      wireFlyout();
       return;
     }
     if (window.MutationObserver) {
@@ -575,19 +576,57 @@
       watch.observe(document.getElementById("blockly"), { childList: true, subtree: true });
     }
   }
+  /* A family's own list of blocks is as tall as the window too, so a long family runs past its bottom edge. The
+     flyout's scrollbar does the scrolling; this fades the block at the edge and shows a chevron while there is
+     more below, and sets the cue's width to the flyout's. */
+  function markFlyout() {
+    var shell = document.getElementById("editor");
+    var fly = document.querySelector(".blocklyFlyout");
+    if (!shell || !fly) return;
+    var blocks = fly.querySelectorAll(".blocklyDraggable");
+    var last = blocks[blocks.length - 1];
+    var box = fly.getBoundingClientRect();
+    var more = !!last && getComputedStyle(fly).display !== "none" &&
+      last.getBoundingClientRect().bottom > box.bottom + 2;
+    shell.setAttribute("data-flyout-more", more ? "yes" : "no");
+    var cue = shell.querySelector(".ed-flyout-more");
+    if (cue && more) {
+      cue.style.left = Math.round(box.left) + "px";
+      cue.style.width = Math.round(box.width) + "px";
+    }
+  }
+  /* The flyout is Blockly's as well. Its blocks move when it scrolls, so the cue follows the flyout rather than
+     being read once. */
+  function wireFlyout() {
+    var fly = document.querySelector(".blocklyFlyout");
+    if (!fly || fly.dataset.cueWired) return;
+    fly.dataset.cueWired = "yes";
+    var pending = null;
+    var update = function () {
+      cancelAnimationFrame(pending);
+      pending = requestAnimationFrame(markFlyout);
+    };
+    if (window.MutationObserver) {
+      new MutationObserver(update).observe(fly, { childList: true, subtree: true, attributes: true });
+    }
+    fly.addEventListener("wheel", update, { passive: true });
+    markFlyout();
+  }
   window.addEventListener("resize", function () {
     fitWindow();
     E.blocks.resize();
     markRail();
+    markFlyout();
   });
   window.addEventListener("orientationchange", function () {
-    setTimeout(function () { fitWindow(); E.blocks.resize(); markRail(); }, 250);
+    setTimeout(function () { fitWindow(); E.blocks.resize(); markRail(); markFlyout(); }, 250);
   });
   if (window.visualViewport) {
     window.visualViewport.addEventListener("resize", function () {
       fitWindow();
       E.blocks.resize();
       markRail();
+      markFlyout();
     });
   }
   if (window.ResizeObserver) {
@@ -597,6 +636,7 @@
       pending = requestAnimationFrame(function () {
         E.blocks.resize();
         markRail();
+        markFlyout();
       });
     }).observe(document.getElementById("blockly"));
   }
