@@ -698,6 +698,90 @@
     };
   }
 
+  /* The family's list of blocks scrolls inside a workspace of its own, so a finger and the page arrows both drive it
+     through Blockly rather than through the scrollbar. */
+  function flyoutOf() {
+    return workspace && workspace.getFlyout ? workspace.getFlyout() : null;
+  }
+
+  function flyoutScrollValue() {
+    var flyout = flyoutOf();
+    return flyout ? -flyout.getWorkspace().scrollY : 0;
+  }
+
+  function flyoutScrollTo(value) {
+    var flyout = flyoutOf();
+    if (!flyout) return;
+    var own = flyout.getWorkspace();
+    var next = Math.max(0, value);
+    if (next !== -own.scrollY) own.scroll(0, -next);
+  }
+
+  function scrollFlyoutBy(delta) {
+    flyoutScrollTo(flyoutScrollValue() + delta);
+  }
+
+  /* A finger on the family list used to be read as a press on a block: dragging it pulled a copy of the block out
+     onto the canvas and closed the family. On a touch screen the list scrolls instead, and a tap still adds the
+     block. Mouse presses are left alone, so dragging a block out with a mouse works as before. */
+  function wireFlyoutTouch() {
+    var fly = document.querySelector(".blocklyFlyout");
+    if (!fly || fly.dataset.touchWired) return;
+    fly.dataset.touchWired = "yes";
+    fly.style.touchAction = "none"; /* the browser must not pan or zoom the page from a finger here */
+    var id = null;
+    var fromY = 0;
+    var fromValue = 0;
+    var moved = false;
+
+    fly.addEventListener("pointerdown", function (event) {
+      if (event.pointerType === "mouse" || id !== null) return;
+      id = event.pointerId;
+      fromY = event.clientY;
+      fromValue = flyoutScrollValue();
+      moved = false;
+      event.stopPropagation();
+    }, true);
+
+    fly.addEventListener("pointermove", function (event) {
+      if (event.pointerId !== id) return;
+      event.stopPropagation();
+      var dy = event.clientY - fromY;
+      if (!moved && Math.abs(dy) < 6) return;
+      moved = true;
+      if (event.cancelable) event.preventDefault();
+      flyoutScrollTo(fromValue - dy);
+    }, true);
+
+    fly.addEventListener("pointerup", function (event) {
+      if (event.pointerId !== id) return;
+      event.stopPropagation();
+      var tap = !moved;
+      id = null;
+      if (tap) addFromFlyout(event.clientX, event.clientY);
+    }, true);
+
+    fly.addEventListener("pointercancel", function (event) {
+      if (event.pointerId === id) id = null;
+    }, true);
+  }
+
+  /* A tap on a block in the list adds that block to the canvas, through the same call the block search uses. */
+  function addFromFlyout(x, y) {
+    var flyout = flyoutOf();
+    var node = document.elementFromPoint(x, y);
+    node = node && node.closest ? node.closest(".blocklyDraggable") : null;
+    if (!flyout || !node) return;
+    var listed = flyout.getWorkspace().getAllBlocks(false);
+    for (var i = 0; i < listed.length; i++) {
+      if (listed[i].getSvgRoot && listed[i].getSvgRoot() === node) {
+        var problem = addBlock(listed[i].type);
+        if (problem && window.sff && window.sff.toast) window.sff.toast(problem, "info", 2600);
+        return;
+      }
+    }
+  }
+
   function onEvent(event) {
     if (event.type === B.Events.SELECTED) {
       E.bus.emit("select", event.newElementId || null);
@@ -958,6 +1042,9 @@
     resetFilters: resetFilters,
     closeFlyout: closeFlyout,
     selectFamily: selectFamily,
+    scrollFlyoutBy: scrollFlyoutBy,
+    flyoutScrollValue: flyoutScrollValue,
+    wireFlyoutTouch: wireFlyoutTouch,
     flyoutShape: function () {
       var flyout = workspace && workspace.getFlyout();
       var svg = document.querySelector(".blocklyToolboxFlyout");

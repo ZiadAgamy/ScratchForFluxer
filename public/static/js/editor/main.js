@@ -582,23 +582,74 @@
     }
   }
   /* A family's own list of blocks is as tall as the window too, so a long family runs past its bottom edge. The
-     flyout's scrollbar does the scrolling; this fades the block at the edge and shows a chevron while there is
-     more below, and sets the cue's width to the flyout's. */
+     list scrolls by itself; these cues fade the block at the edge and offer a page arrow while there is more in
+     that direction, and take their width from the flyout. */
   function markFlyout() {
     var shell = document.getElementById("editor");
     var fly = document.querySelector(".blocklyFlyout");
     if (!shell || !fly) return;
-    var blocks = fly.querySelectorAll(".blocklyDraggable");
-    var last = blocks[blocks.length - 1];
     var box = fly.getBoundingClientRect();
-    var more = !!last && getComputedStyle(fly).display !== "none" &&
-      last.getBoundingClientRect().bottom > box.bottom + 2;
-    shell.setAttribute("data-flyout-more", more ? "yes" : "no");
-    var cue = shell.querySelector(".ed-flyout-more");
-    if (cue && more) {
-      cue.style.left = Math.round(box.left) + "px";
-      cue.style.width = Math.round(box.width) + "px";
+    var blocks = fly.querySelectorAll(".blocklyDraggable");
+    var open = getComputedStyle(fly).display !== "none" && blocks.length > 0;
+    var below = false;
+    var above = false;
+    if (open) {
+      var bottom = -Infinity;
+      for (var i = 0; i < blocks.length; i++) {
+        var rect = blocks[i].getBoundingClientRect();
+        if (rect.bottom > bottom) bottom = rect.bottom;
+      }
+      below = bottom > box.bottom + 2;
+      above = !!E.blocks.flyoutScrollValue && E.blocks.flyoutScrollValue() > 2;
     }
+    shell.setAttribute("data-flyout-more", below ? "yes" : "no");
+    shell.setAttribute("data-flyout-less", above ? "yes" : "no");
+    if (!open) return;
+    var cues = shell.querySelectorAll(".ed-flyout-cue");
+    for (var j = 0; j < cues.length; j++) {
+      cues[j].style.left = Math.round(box.left) + "px";
+      cues[j].style.width = Math.round(box.width) + "px";
+    }
+  }
+  /* The arrows page the list: one page on a tap, and a page every so often while held. */
+  function wireFlyoutArrows() {
+    [["ed-flyout-up", -1], ["ed-flyout-down", 1]].forEach(function (pair) {
+      var button = document.getElementById(pair[0]);
+      if (!button || button.dataset.wired) return;
+      button.dataset.wired = "yes";
+      var dir = pair[1];
+      var delay = null;
+      var repeat = null;
+      var page = function () {
+        var fly = document.querySelector(".blocklyFlyout");
+        var height = fly ? fly.getBoundingClientRect().height : 0;
+        if (E.blocks.scrollFlyoutBy) {
+          E.blocks.scrollFlyoutBy(dir * Math.max(120, Math.round(height * 0.78)));
+        }
+        markFlyout();
+      };
+      var stop = function () {
+        clearTimeout(delay);
+        clearInterval(repeat);
+        delay = repeat = null;
+      };
+      button.addEventListener("pointerdown", function (event) {
+        event.preventDefault();
+        page();
+        delay = setTimeout(function () {
+          repeat = setInterval(page, 110);
+        }, 420);
+      });
+      ["pointerup", "pointerleave", "pointercancel", "blur"].forEach(function (name) {
+        button.addEventListener(name, stop);
+      });
+      button.addEventListener("keydown", function (event) {
+        if (event.key === "Enter" || event.key === " " || event.key === "Spacebar") {
+          event.preventDefault();
+          page();
+        }
+      });
+    });
   }
   /* The flyout is Blockly's as well. Its blocks move when it scrolls, so the cue follows the flyout rather than
      being read once. */
@@ -615,6 +666,8 @@
       new MutationObserver(update).observe(fly, { childList: true, subtree: true, attributes: true });
     }
     fly.addEventListener("wheel", update, { passive: true });
+    if (E.blocks.wireFlyoutTouch) E.blocks.wireFlyoutTouch();
+    wireFlyoutArrows();
     markFlyout();
   }
   window.addEventListener("resize", function () {
