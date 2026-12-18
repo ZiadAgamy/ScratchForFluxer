@@ -553,9 +553,26 @@
     if (!rail) return;
     var below = rail.scrollHeight - rail.clientHeight - rail.scrollTop;
     shell.setAttribute("data-rail-more", below > 4 ? "yes" : "no");
-    if (!rail.dataset.railWired) {
-      rail.dataset.railWired = "yes";
-      rail.addEventListener("scroll", markRail, { passive: true });
+  }
+  /* The rail is Blockly's own element and only turns up once the workspace is injected, so the first mark waits
+     for it rather than running before it exists. */
+  function wireRail() {
+    var rail = document.querySelector(".blocklyToolbox");
+    if (rail) {
+      if (!rail.dataset.railWired) {
+        rail.dataset.railWired = "yes";
+        rail.addEventListener("scroll", markRail, { passive: true });
+      }
+      markRail();
+      return;
+    }
+    if (window.MutationObserver) {
+      var watch = new MutationObserver(function () {
+        if (!document.querySelector(".blocklyToolbox")) return;
+        watch.disconnect();
+        wireRail();
+      });
+      watch.observe(document.getElementById("blockly"), { childList: true, subtree: true });
     }
   }
   window.addEventListener("resize", function () {
@@ -584,5 +601,5 @@
     }).observe(document.getElementById("blockly"));
   }
   boot();
-  markRail();
+  wireRail();
 })();
