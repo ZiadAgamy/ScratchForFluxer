@@ -96,6 +96,9 @@
   <section class="ed-stage" id="view-blocks" aria-label="Blocks">
     <div class="ed-blockly" id="blockly"></div>
 
+    {#- A chevron under the family rail while it has more families below it. editor.css styles it, main.js shows it. -#}
+    <div class="ed-rail-more" aria-hidden="true">{{ icon("caret-down") }}</div>
+
     <div class="ed-tools" role="toolbar" aria-label="Workspace tools" id="ed-tools" hidden>
       <div class="ed-search" id="ed-search">
         {{ icon("magnifying-glass") }}

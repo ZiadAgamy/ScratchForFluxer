@@ -34,6 +34,7 @@ html:has(.editor-page) {
   --side-w: 27rem;
   --console-h: 15rem;
   --rail-w: 4.75rem;
+  --rail-bg: #17161b; /* the rail's own background, toolboxBackgroundColour in editor/blocks.js */
   --code-bg: hsl(var(--hue) 10% 7%);
   --code-hover: hsl(var(--hue) 9% 11%);
   --code-lit: color-mix(in srgb, var(--accent) 18%, var(--code-bg));
@@ -1887,6 +1888,82 @@ svg[display="none"] {
 
 .blocklyToolbox .blocklyToolboxSelected .blocklyToolboxCategoryLabel {
   color: var(--text);
+}
+
+/* ---------- a short window ---------- */
+/* The rail holds 11 families and needs about 780px of height. On a shorter window the last families used to sit
+   below the bottom edge with nothing to say so, because the rail hides its scrollbar on purpose. The tiles tighten
+   up instead, so all 11 still fit on a 768px-tall screen; nothing above 860px changes. */
+@media (max-height: 860px) {
+  .blocklyToolbox .blocklyToolboxCategory {
+    padding: 0.28rem 0.1rem 0.24rem;
+  }
+
+  .blocklyTreeRowContentContainer {
+    gap: 0.15rem;
+  }
+
+  .sff-cat-icon {
+    width: 1.6rem;
+    height: 1.6rem;
+    border-radius: 0.55rem;
+    font-size: 0.95rem;
+  }
+
+  .blocklyToolbox .blocklyToolboxCategoryLabel {
+    font-size: 0.625rem;
+  }
+}
+
+/* Windows shorter still scroll the rail, and it has no scrollbar to say so. This fades the last family and puts a
+   chevron under it while there is something left below; editor/main.js sets data-rail-more on the shell. */
+.ed-rail-more {
+  display: none;
+  position: absolute;
+  inset: auto auto 0 0;
+  width: var(--rail-w);
+  height: 2.75rem;
+  z-index: 75; /* Blockly paints the rail itself at 70, so the fade has to sit above it */
+  pointer-events: none;
+}
+
+.ed-shell[data-rail-more="yes"] .ed-rail-more {
+  display: block;
+}
+
+.ed-rail-more::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, transparent, var(--rail-bg) 70%);
+}
+
+.ed-rail-more .ph-fill {
+  position: absolute;
+  inset-inline-start: 50%;
+  bottom: 0.3rem;
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin-inline-start: -0.75rem;
+  border-radius: 50%;
+  background: var(--bg-hover);
+  color: var(--text);
+  font-size: 0.95rem;
+}
+
+/* A wide but short window (a phone held sideways) kept the desktop split, where the console's fixed height
+   squeezed the Python pane to a sliver. Both sides give a little instead. */
+@media (max-height: 520px) {
+  .ed-shell {
+    --console-h: 8.5rem;
+    --side-w: 20rem;
+  }
+
+  .ed-tip {
+    display: none;
+  }
 }
 
 /* The flyout that opens next to the rail. */

@@ -545,25 +545,44 @@
     }
   }
   fitWindow();
+  /* The family rail hides its scrollbar, so on a window too short for all of it the chevron under it is the only
+     sign there is more below. It is shown only while the last family is still out of reach. */
+  function markRail() {
+    var shell = document.getElementById("editor");
+    var rail = shell && shell.querySelector(".blocklyToolbox");
+    if (!rail) return;
+    var below = rail.scrollHeight - rail.clientHeight - rail.scrollTop;
+    shell.setAttribute("data-rail-more", below > 4 ? "yes" : "no");
+    if (!rail.dataset.railWired) {
+      rail.dataset.railWired = "yes";
+      rail.addEventListener("scroll", markRail, { passive: true });
+    }
+  }
   window.addEventListener("resize", function () {
     fitWindow();
     E.blocks.resize();
+    markRail();
   });
   window.addEventListener("orientationchange", function () {
-    setTimeout(function () { fitWindow(); E.blocks.resize(); }, 250);
+    setTimeout(function () { fitWindow(); E.blocks.resize(); markRail(); }, 250);
   });
   if (window.visualViewport) {
     window.visualViewport.addEventListener("resize", function () {
       fitWindow();
       E.blocks.resize();
+      markRail();
     });
   }
   if (window.ResizeObserver) {
     var pending = null;
     new ResizeObserver(function () {
       cancelAnimationFrame(pending);
-      pending = requestAnimationFrame(E.blocks.resize);
+      pending = requestAnimationFrame(function () {
+        E.blocks.resize();
+        markRail();
+      });
     }).observe(document.getElementById("blockly"));
   }
   boot();
+  markRail();
 })();
