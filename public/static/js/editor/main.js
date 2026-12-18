@@ -489,6 +489,11 @@
     });
     E.bus.on("flyout", function (open) {
       refs.tip.classList.toggle("is-covered", open); /* the block list would hide half of the tip */
+      if (open && !refs.tip.hidden) {
+        /* they have found the family rail, so the tip has done its job and would only sit in the way of the blocks */
+        refs.tip.hidden = true;
+        E.store.set("tip-closed", true);
+      }
     });
     E.bus.on("compile", applyCompile);
     E.bus.on("files:dropped", function () {

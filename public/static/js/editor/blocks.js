@@ -670,7 +670,32 @@
     });
 
     workspace.addChangeListener(onEvent);
+    guardFlyoutScrollbar(workspace);
     return workspace;
+  }
+
+  /* Blockly counts a press anywhere outside the family rail as a click away and closes the open family, and its own
+     flyout scrollbar is outside the rail. So dragging the scrollbar's track to reach the blocks further down used to
+     throw the family away mid-scroll. While a press is on that scrollbar the selection stays. */
+  function guardFlyoutScrollbar(ws) {
+    var toolbox = ws.getToolbox && ws.getToolbox();
+    var bars = document.querySelectorAll(".blocklyFlyoutScrollbar");
+    if (!toolbox || !toolbox.clearSelection || !bars.length) return;
+    var pressed = false;
+    var down = function () { pressed = true; };
+    var up = function () { setTimeout(function () { pressed = false; }, 0); };
+    Array.prototype.forEach.call(bars, function (bar) {
+      bar.addEventListener("pointerdown", down, true);
+      bar.addEventListener("mousedown", down, true);
+      bar.addEventListener("touchstart", down, true);
+    });
+    document.addEventListener("pointerup", up, true);
+    document.addEventListener("mouseup", up, true);
+    var clear = toolbox.clearSelection.bind(toolbox);
+    toolbox.clearSelection = function () {
+      if (pressed) return;
+      return clear();
+    };
   }
 
   function onEvent(event) {
