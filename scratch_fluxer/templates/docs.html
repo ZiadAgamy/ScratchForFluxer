@@ -626,7 +626,7 @@ sudo journalctl -u mybot -f{% endcall %}
       <p>Most blocks wait for something to happen. Two yellow blocks make the bot act <strong>by itself</strong>, on the clock, with no message needed.</p>
       <ul class="checks">
         <li>{{ icon("check-circle") }}<span><strong>when the clock reaches 09:00 every day</strong> runs at a time of day. Type the time with a 24-hour clock (<code>09:00</code>, <code>21:30</code>), pick the days (every day, weekdays, weekends, or one day), and pick the <strong>time zone</strong> the time is in. A bot in Cairo that should say good morning at 9 uses <em>Cairo (Egypt)</em>, and the time zone's summer-time changes are handled for you.</span></li>
-        <li>{{ icon("check-circle") }}<span><strong>every 30 minutes</strong> runs again and again. The wait is at least 1 minute and at most 7 days. The first run happens after the first wait.</span></li>
+        <li>{{ icon("check-circle") }}<span><strong>every 30 minutes</strong> runs again and again. Pick seconds, minutes or hours; the wait is at least 1 second and at most 7 days. The first run happens after the first wait.</span></li>
         <li>{{ icon("check-circle") }}<span>The round <strong>current time in …</strong> block gives the time, date, day of the week, hour or minute in a time zone. Use it in a message, or with <em>if</em> to do something only at certain hours.</span></li>
       </ul>
       <p>A scheduled script has no message under it, so it can't <em>reply</em>. Use <strong>send … to channel</strong> and paste the channel's ID (see <a href="#community">Where do I get an ID?</a>). A bot can have up to 10 schedule blocks, and each runs as long as the bot runs. If one run has a problem, the console says so and the schedule keeps going.</p>

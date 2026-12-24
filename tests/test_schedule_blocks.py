@@ -9,7 +9,7 @@ import zoneinfo
 
 import bot_harness
 import pytest
-from blocks import block, hat, workspace
+from blocks import block, forever, hat, wait, workspace
 
 from scratch_fluxer import catalogue
 from scratch_fluxer.compiler import compile_workspace
@@ -202,6 +202,50 @@ def test_only_ten_schedules_are_used():
     result = compile_workspace(workspace(*[every("5", "minutes", say()) for _ in range(11)]))
     assert result.ok and any("up to 10 schedule blocks" in d.message for d in result.diagnostics)
     assert result.code.count(', "every", ') == 10
+
+
+def test_every_can_count_seconds():
+    result = compile_workspace(workspace(every("5", "seconds", say())))
+    assert result.ok and '"every", "", "", "UTC", 5)' in result.code
+
+
+def test_seconds_out_of_range_fall_back_with_a_warning():
+    bad = compile_workspace(workspace(every("0", "seconds", say()), every("604801", "seconds", say())))
+    assert bad.ok
+    text = " ".join(d.message for d in bad.diagnostics)
+    assert "at least 1 second and at most 7 days" in text
+    assert bad.code.count(", 1800)") == 2
+
+
+async def test_a_seconds_interval_runs_after_each_second(tmp_path):
+    running, _ = build(tmp_path, every("5", "seconds", say()))
+    runs, sleeps = await run_until_stopped(running, "every", "", "", "UTC", 5, limit=3)
+    assert runs == 2 and sleeps["seconds"] == 5
+
+
+async def test_timers_start_even_when_a_forever_loop_sits_in_the_ready_script(tmp_path):
+    """The bug that stopped the azkar bot: “forever” in “when the bot is ready” kept every timer from starting."""
+    running, result = build(
+        tmp_path,
+        hat("sff_event_ready", forever(say("still starting", "1"), wait(1))),
+        every("5", "seconds", say()),
+        every("2", "minutes", say()),
+    )
+    assert result.code.index("start_schedules_when_ready") < result.code.index("async def on_ready")
+    ready = asyncio.create_task(running.ready())
+    tasks = running.namespace["SCHEDULE_TASKS"]
+    try:
+        for _ in range(50):
+            await asyncio.sleep(0.01)
+            if len(tasks) == 2:
+                break
+        assert len(tasks) == 2, "the timers never started"
+        assert not ready.done(), "the ready script should still be inside its forever loop"
+    finally:
+        ready.cancel()
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(ready, *tasks, return_exceptions=True)
 
 
 def test_a_bot_without_schedules_has_none_of_the_schedule_code():

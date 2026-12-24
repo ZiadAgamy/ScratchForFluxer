@@ -218,7 +218,7 @@ DAY_OPTIONS = [
     ["on Saturdays", "5"],
     ["on Sundays", "6"],
 ]
-INTERVAL_UNIT_OPTIONS = [["minutes", "minutes"], ["hours", "hours"]]
+INTERVAL_UNIT_OPTIONS = [["minutes", "minutes"], ["seconds", "seconds"], ["hours", "hours"]]
 TIME_PART_OPTIONS = [
     ["time (like 14:05)", "time"],
     ["date (like 2026-11-12)", "date"],
@@ -410,9 +410,9 @@ _SPECS: list[dict[str, Any]] = [
         "sff_event_interval",
         "events",
         "hat",
-        ["every", field("EVERY", "30", max_length=4), menu("UNIT", INTERVAL_UNIT_OPTIONS)],
+        ["every", field("EVERY", "30", max_length=6), menu("UNIT", INTERVAL_UNIT_OPTIONS)],
         tooltip=(
-            "Runs again and again, after this much time (at least 1 minute, at most 7 days). The first run is after "
+            "Runs again and again, after this much time (at least 1 second, at most 7 days). The first run is after "
             "the first wait. There is no message here, so use “send … to channel” with a channel ID to talk."
         ),
     ),

@@ -1873,8 +1873,8 @@ def _forever(gen: Generator, node: Node, ctx: Context, rows: Rows, indent: int, 
     _warn_without_wait(gen, node)
     if ctx.kind == "ready" and ctx.loops == 0:
         gen.warn(
-            "“forever” inside “when the bot is ready” never lets the start finish. "
-            "Use an “every … minutes” block to repeat something.",
+            "“forever” inside “when the bot is ready” never ends, so the rest of this script never runs and the bot "
+            "stops answering messages. Your timers still run; use an “every … minutes” block to repeat something.",
             node,
         )
     elif ctx.kind not in ("schedule", "interval") and ctx.loops == 0:
@@ -2235,10 +2235,10 @@ def _schedule_spec(gen: Generator, hat: Node) -> str:
         raw = gen.field_text(hat, "EVERY").strip()
         unit = gen.menu_value(hat, "UNIT")
         count = int(raw) if raw.isdigit() else 0
-        per = 3600 if unit == "hours" else 60
+        per = {"seconds": 1, "hours": 3600}.get(unit, 60)  # anything else counts minutes, as it always did
         seconds = count * per
-        if not 60 <= seconds <= 7 * 24 * 3600:
-            gen.warn("“Every” needs a whole number of at least 1 minute and at most 7 days. 30 minutes is used.", hat)
+        if not 1 <= seconds <= 7 * 24 * 3600:
+            gen.warn("“Every” needs a whole number of at least 1 second and at most 7 days. 30 minutes is used.", hat)
             seconds = 1800
         return f'"every", "", "", "UTC", {seconds}'
     raw = gen.field_text(hat, "TIME").strip()
@@ -2513,7 +2513,10 @@ def _compile(state: Any, assets: Mapping[str, str] | None) -> CompileResult:
         for line in gen.schedules:
             starter.add(2, line + ",")
         starter.add(1, "])")
-        scripts.append(starter)
+        # fluxer.py runs the ready handlers one after another, in the order they were written in the file, so this
+        # one goes first: a “forever” in the person's own ready script can then no longer keep the timers from
+        # starting (that is what stopped the azkar bot on 3 December).
+        scripts.insert(0, starter)
 
     needed = set(gen.helpers)
     for name in list(needed):
