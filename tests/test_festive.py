@@ -29,7 +29,9 @@ def test_on_and_off_ignore_the_calendar():
     assert festive.default_on("off", date(2026, 12, 25)) is False
 
 
-@pytest.mark.parametrize(("raw", "mode"), [("on", "on"), (" OFF ", "off"), ("", "auto"), ("banana", "auto"), ("auto", "auto")])
+@pytest.mark.parametrize(
+    ("raw", "mode"), [("on", "on"), (" OFF ", "off"), ("", "auto"), ("banana", "auto"), ("auto", "auto")]
+)
 def test_setting_never_crashes_startup(monkeypatch, raw, mode):
     monkeypatch.setenv("CHRISTMAS_THEME", raw)
     config.reset_settings_cache()

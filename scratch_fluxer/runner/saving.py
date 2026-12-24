@@ -60,7 +60,12 @@ class HttpSink:
             response = await self._client.put(url, content=body, headers=headers)
         except httpx.HTTPError as exc:
             # What kind of failure, never the request: it holds what a person's bot remembers.
-            self._say_once("unreachable", logging.WARNING, "Could not send what a bot remembers to the site: %s", type(exc).__name__)
+            self._say_once(
+                "unreachable",
+                logging.WARNING,
+                "Could not send what a bot remembers to the site: %s",
+                type(exc).__name__,
+            )
             return False
         if response.status_code == 200:
             self._said.discard("unreachable")
@@ -73,7 +78,12 @@ class HttpSink:
                 response.status_code,
             )
         else:
-            self._say_once(f"status-{response.status_code}", logging.WARNING, "The site answered %s to what a bot remembers.", response.status_code)
+            self._say_once(
+                f"status-{response.status_code}",
+                logging.WARNING,
+                "The site answered %s to what a bot remembers.",
+                response.status_code,
+            )
         return False
 
     async def close(self) -> None:

@@ -345,7 +345,11 @@ STATEMENT_CASES = [
     ),
     pytest.param(
         "ready",
-        [block("sff_send_embed_channel", inputs={"TITLE": "Rules", "TEXT": "Be kind.", "CHANNEL": "123456789012345678"})],
+        [
+            block(
+                "sff_send_embed_channel", inputs={"TITLE": "Rules", "TEXT": "Be kind.", "CHANNEL": "123456789012345678"}
+            )
+        ],
         [
             'channel = await bot.fetch_channel("123456789012345678")',
             'embed = fluxer.Embed(title="Rules", description="Be kind.", color=0x176DFF)',

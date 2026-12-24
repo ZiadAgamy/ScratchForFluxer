@@ -7,7 +7,7 @@ import os
 
 import pytest
 from playwright.sync_api import expect
-from test_editor_browser import WATCH_THE_POLICY, assert_quiet, wait_until_ready
+from test_editor_browser import WATCH_THE_POLICY, assert_quiet
 from test_runner_browser import PHONE
 
 from scratch_fluxer import config, deps

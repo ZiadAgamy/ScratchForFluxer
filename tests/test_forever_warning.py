@@ -10,7 +10,11 @@ from scratch_fluxer.compiler import compile_workspace
 def warnings(*top):
     result = compile_workspace(workspace(*top))
     assert result.ok, result.diagnostics
-    return [d["message"] if isinstance(d, dict) else d.message for d in result.diagnostics if (d["level"] if isinstance(d, dict) else d.level) == "warning"]
+    return [
+        d["message"] if isinstance(d, dict) else d.message
+        for d in result.diagnostics
+        if (d["level"] if isinstance(d, dict) else d.level) == "warning"
+    ]
 
 
 def test_forever_in_ready_warns():

@@ -3,7 +3,12 @@
 from __future__ import annotations
 
 import pytest
-from test_editor_browser import WATCH_THE_POLICY, assert_quiet, open_editor, wait_until_ready  # noqa: F401  (fixture + helpers)
+from test_editor_browser import (  # noqa: F401  (fixture + helpers)
+    WATCH_THE_POLICY,
+    assert_quiet,
+    open_editor,
+    wait_until_ready,
+)
 
 pytestmark = pytest.mark.browser
 

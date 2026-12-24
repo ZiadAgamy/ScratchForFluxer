@@ -55,7 +55,9 @@ def create_runner_app(settings: Settings | None = None, manager: RunnerManager |
 
     def runs() -> RunnerManager:
         if holder["manager"] is None:
-            holder["manager"] = RunnerManager(settings, saved_sink=HttpSink(secret))  # what bots remember goes to the site
+            holder["manager"] = RunnerManager(
+                settings, saved_sink=HttpSink(secret)
+            )  # what bots remember goes to the site
         return holder["manager"]
 
     @asynccontextmanager

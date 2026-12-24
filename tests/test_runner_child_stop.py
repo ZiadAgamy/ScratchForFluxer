@@ -3,7 +3,6 @@
 import logging
 
 
-
 def test_cancelled_task_noise_is_dropped_after_stop():
     from scratch_fluxer.runner import child
 

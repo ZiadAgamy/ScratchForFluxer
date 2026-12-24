@@ -143,7 +143,11 @@ def test_an_old_command_block_without_the_new_fields_still_compiles_clean():
 async def test_an_argument_fits_a_number_socket_like_the_minutes_of_a_mute(tmp_path):
     mute = block(
         "sff_timeout_member",
-        inputs={"USER": block("sff_command_arg", fields={"NAME": "user"}), "MINUTES": block("sff_command_arg", fields={"NAME": "minutes"}), "REASON": "$argReason"},
+        inputs={
+            "USER": block("sff_command_arg", fields={"NAME": "user"}),
+            "MINUTES": block("sff_command_arg", fields={"NAME": "minutes"}),
+            "REASON": "$argReason",
+        },
     )
     running, _ = build(tmp_path, command("mute", mute, who="MODERATE_MEMBERS", args="user minutes reason?"))
     running.http.role_permissions = {"700": 0, STAFF_ROLE: int(fluxer.Permissions.MODERATE_MEMBERS)}

@@ -28,7 +28,10 @@ import copy
 from typing import Any
 
 from . import embeds
-from .embeds import EMBED_COLOR_OPTIONS, EMBED_COLORS  # noqa: F401 - the colours live in embeds.py; kept here for callers
+from .embeds import (  # noqa: F401 - the colours live in embeds.py; kept here for callers
+    EMBED_COLOR_OPTIONS,
+    EMBED_COLORS,
+)
 
 # --------------------------------------------------------------------------------------------- categories
 

@@ -52,7 +52,7 @@ MAX_JSON = 3000
 
 FILE_PREFIX = "file:"
 
-_URL = re.compile(r"^https?://[^\s\"'<>\\`]{1,%d}$" % LIMITS["url"], re.IGNORECASE)
+_URL = re.compile(rf"^https?://[^\s\"'<>\\`]{{1,{LIMITS['url']}}}$", re.IGNORECASE)
 _HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
 _UNWANTED = re.compile("[\x00-\x1f\x7f‪-‮⁦-⁩  \ud800-\udfff]")
 

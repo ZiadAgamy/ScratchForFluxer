@@ -84,8 +84,8 @@ def main() -> None:
         os.environ.pop(name, None)
 
     import uvicorn
-    from blocks import command, join, reply, workspace
     from blocks import block as block_of
+    from blocks import command, join, reply
     from playwright.sync_api import sync_playwright
 
     from scratch_fluxer import deps

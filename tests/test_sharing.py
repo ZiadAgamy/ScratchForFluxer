@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import copy
 import re
-from contextlib import contextmanager
 from datetime import timedelta
 
 import pytest
@@ -28,7 +27,9 @@ def person(app, make_user):
     counter = iter(range(10, 99))
 
     def _make(name: str = "friend"):
-        user_id, csrf, cookies = make_user(fluxer_id=f"90000000000{next(counter):04d}", username=name, global_name=name.title())
+        user_id, csrf, cookies = make_user(
+            fluxer_id=f"90000000000{next(counter):04d}", username=name, global_name=name.title()
+        )
         other = TestClient(app, base_url="http://testserver")
         other.__enter__()
         clients.append(other)
@@ -42,7 +43,11 @@ def person(app, make_user):
 
 
 def invite(me, bot_id, perms=("edit",), expires="7d", max_uses=None):
-    r = me.post(f"/api/bots/{bot_id}/invites", json={"perms": list(perms), "expires": expires, "max_uses": max_uses}, headers=me.h)
+    r = me.post(
+        f"/api/bots/{bot_id}/invites",
+        json={"perms": list(perms), "expires": expires, "max_uses": max_uses},
+        headers=me.h,
+    )
     assert r.status_code == 201, r.text
     body = r.json()
     code = body["url"].rsplit("/", 1)[1]
@@ -63,13 +68,18 @@ def joined(me, person_, bot_id, perms=("edit",), **kw):
 
 def put_blocks(client, bot_id, version=0, ws=None):
     return client.put(
-        f"/api/bots/{bot_id}/workspace", json={"version": version, "workspace": ws or copy.deepcopy(HELLO)}, headers=client.h
+        f"/api/bots/{bot_id}/workspace",
+        json={"version": version, "workspace": ws or copy.deepcopy(HELLO)},
+        headers=client.h,
     )
 
 
 def rows(model):
     def _read(db):
-        return [{c.name: getattr(row, c.name) for c in model.__table__.columns} for row in db.execute(select(model)).scalars()]
+        return [
+            {c.name: getattr(row, c.name) for c in model.__table__.columns}
+            for row in db.execute(select(model)).scalars()
+        ]
 
     return _call_with_session(_read, (), {})
 
@@ -222,7 +232,9 @@ def test_each_permission_opens_exactly_what_it_says(me, person, new_bot):
     assert console.post(f"/api/bots/{bot_id}/run", headers=console.h).status_code == 403
 
     runner = joined(me, person, bot_id, perms=("run",))
-    assert runner.post(f"/api/bots/{bot_id}/run", headers=runner.h).status_code == 503  # allowed; the runner is just off
+    assert (
+        runner.post(f"/api/bots/{bot_id}/run", headers=runner.h).status_code == 503
+    )  # allowed; the runner is just off
 
 
 def test_a_member_never_sees_the_token_or_its_ending(me, person, new_bot):
@@ -248,10 +260,14 @@ def test_a_member_cannot_do_what_only_the_owner_can(me, person, new_bot):
     assert friend.put(f"/api/bots/{bot_id}/token", json={"token": TOKEN}, headers=friend.h).status_code in (403, 404)
     assert friend.delete(f"/api/bots/{bot_id}", headers=friend.h).status_code == 404
     assert friend.get(f"/api/bots/{bot_id}/sharing").status_code == 404
-    r = friend.post(f"/api/bots/{bot_id}/invites", json={"perms": ["edit"], "expires": "1d", "max_uses": None}, headers=friend.h)
+    r = friend.post(
+        f"/api/bots/{bot_id}/invites", json={"perms": ["edit"], "expires": "1d", "max_uses": None}, headers=friend.h
+    )
     assert r.status_code == 404
     member_id = rows(BotMember)[0]["id"]
-    assert friend.patch(f"/api/bots/{bot_id}/members/{member_id}", json={"perms": []}, headers=friend.h).status_code == 404
+    assert (
+        friend.patch(f"/api/bots/{bot_id}/members/{member_id}", json={"perms": []}, headers=friend.h).status_code == 404
+    )
     assert friend.delete(f"/api/bots/{bot_id}/members/{member_id}", headers=friend.h).status_code == 404
     assert rows(Bot)[0]["name"] != "mine now"
 
@@ -261,7 +277,9 @@ def test_a_stranger_cannot_manage_sharing_for_a_bot_they_do_not_own(me, person, 
     other = person("nosy")
     for call in (
         lambda: other.get(f"/api/bots/{bot_id}/sharing"),
-        lambda: other.post(f"/api/bots/{bot_id}/invites", json={"perms": [], "expires": "1d", "max_uses": None}, headers=other.h),
+        lambda: other.post(
+            f"/api/bots/{bot_id}/invites", json={"perms": [], "expires": "1d", "max_uses": None}, headers=other.h
+        ),
         lambda: other.delete(f"/api/bots/{bot_id}/membership", headers=other.h),
     ):
         assert call().status_code in (404, 409)

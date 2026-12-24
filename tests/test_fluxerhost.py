@@ -131,7 +131,7 @@ class TestWhenItIsOff:
     def test_the_editor_has_none_of_it(self, me, new_bot):
         page = me.get(f"/bots/{new_bot()}/edit").text
         lowered = page.lower()
-        assert 'data-partnership' not in page
+        assert "data-partnership" not in page
         for word in ("fluxerhost", "fluxer.host", ASTRO, "fh-egg"):
             assert word not in lowered, word
         assert "js/editor/saved.js" in page  # the rest of the editor is all there
@@ -219,7 +219,9 @@ class TestWhenItIsOn:
         page = me.get(f"/bots/{new_bot()}/edit").text
         assert 'data-partnership="yes"' in page
         assert "/static/css/fluxerhost.css" in page and "/static/js/editor/fluxerhost.js" in page
-        assert page.index("js/editor/dialogs.js") < page.index("js/editor/fluxerhost.js") < page.index("js/editor/main.js")
+        assert (
+            page.index("js/editor/dialogs.js") < page.index("js/editor/fluxerhost.js") < page.index("js/editor/main.js")
+        )
         assert 'id="get-py"' in page and 'id="get-zip"' in page  # the downloads it listens to
 
     def test_the_other_pages_load_no_partnership_files(self, on, client):
@@ -265,7 +267,11 @@ class TestTheAstronaut:
 
     def test_the_greeting_is_not_something_a_visitor_can_ask_for(self, on, client):
         # There is no way to put "owner" on the page from the address or a header.
-        egg = next(tag for tag in tags(client.get("/fluxerhost?greet=owner", headers={"X-Greet": "owner"}).text, "div") if 'id="fh-egg"' in tag)
+        egg = next(
+            tag
+            for tag in tags(client.get("/fluxerhost?greet=owner", headers={"X-Greet": "owner"}).text, "div")
+            if 'id="fh-egg"' in tag
+        )
         assert "data-greet" not in egg
 
     def test_his_picture_is_ours_and_is_the_only_one_in_the_folder(self):
@@ -425,7 +431,14 @@ class TestTheChangelogLines:
         monkeypatch.setattr(
             changelog,
             "ENTRIES",
-            [{"date": "2026-12-05", "title": "T", "summary": "s", "changes": [("new", "A"), ("fixed", "B", "partnership")]}],
+            [
+                {
+                    "date": "2026-12-05",
+                    "title": "T",
+                    "summary": "s",
+                    "changes": [("new", "A"), ("fixed", "B", "partnership")],
+                }
+            ],
         )
         assert [c["text"] for c in changelog.entries()[0]["changes"]] == ["A"]
         assert [c["text"] for c in changelog.entries(partnership=True)[0]["changes"]] == ["A", "B"]
@@ -437,7 +450,21 @@ class TestTheOldAddressIsGone:
 
     OLD = re.compile(r"fluxer\.app(?![a-z])", re.I)  # the old address; "fluxer.apps" is something else
     SKIP = {"node_modules", ".venv", "vendor", "__pycache__", ".git", ".pytest_cache", "dist", "build"}
-    SUFFIXES = {".py", ".html", ".js", ".css", ".md", ".txt", ".json", ".toml", ".yml", ".yaml", ".example", ".cfg", ".svg"}
+    SUFFIXES = {
+        ".py",
+        ".html",
+        ".js",
+        ".css",
+        ".md",
+        ".txt",
+        ".json",
+        ".toml",
+        ".yml",
+        ".yaml",
+        ".example",
+        ".cfg",
+        ".svg",
+    }
 
     def files(self):
         for path in ROOT.rglob("*"):
@@ -463,7 +490,12 @@ class TestTheOldAddressIsGone:
         # (https://fluxer.com/api), so https://fluxer.com/api/v1 is the base every call starts from.
         assert settings.fluxer_api_url == "https://fluxer.com/api/v1"
         assert settings.fluxer_web_url == "https://fluxer.com"
-        for name in ("fluxer_oauth_authorize_url", "fluxer_oauth_token_url", "fluxer_oauth_userinfo_url", "fluxer_oauth_revoke_url"):
+        for name in (
+            "fluxer_oauth_authorize_url",
+            "fluxer_oauth_token_url",
+            "fluxer_oauth_userinfo_url",
+            "fluxer_oauth_revoke_url",
+        ):
             assert getattr(settings, name).startswith("https://fluxer.com/api/v1/oauth2/"), name
 
     def test_the_site_links_to_the_new_one(self, client):
