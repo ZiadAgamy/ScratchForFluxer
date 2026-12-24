@@ -18,8 +18,18 @@
 .changelog-jump {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 0.5rem;
   margin-top: 1.4rem;
+}
+
+.changelog-jump-dates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .changelog-jump a {
@@ -34,6 +44,54 @@
 .changelog-jump a:hover {
   border-color: var(--accent-hi);
   color: var(--text);
+}
+
+/* The button beside the four newest dates: it opens the full list of them. */
+.changelog-jump-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.3rem 0.8rem;
+  border: 1px solid var(--accent-hi);
+  border-radius: 999px;
+  background: var(--accent-wash);
+  color: var(--text);
+  font-size: var(--fs-sm);
+  cursor: pointer;
+}
+
+.changelog-jump-all:hover {
+  background: rgb(23 109 255 / 0.24);
+}
+
+.changelog-jump-all:focus-visible {
+  outline: 2px solid var(--accent-hi);
+  outline-offset: 2px;
+}
+
+.changelog-jump-caret {
+  transition: transform 0.15s ease;
+}
+
+.changelog-jump-all[aria-expanded="true"] .changelog-jump-caret {
+  transform: rotate(180deg);
+}
+
+/* The full list of dates, opened by that button. */
+.changelog-all-dates {
+  display: grid;
+  flex-basis: 100%;
+  max-height: 60vh;
+  margin-top: 0.15rem;
+  padding: 0.9rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-md);
+  background: var(--bg-raised);
+  overflow-y: auto;
+}
+
+.changelog-all-dates[hidden] {
+  display: none;
 }
 
 .timeline {
@@ -167,5 +225,30 @@
   .changes li {
     grid-template-columns: minmax(0, 1fr);
     gap: 0.25rem;
+  }
+
+  /* On a phone the four dates sit two by two, with the button under them. */
+  .changelog-jump-dates {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    flex: 1 1 100%;
+    gap: 0.45rem;
+  }
+
+  .changelog-jump-dates a {
+    display: block;
+    text-align: center;
+  }
+
+  .changelog-jump-all {
+    flex: 1 1 100%;
+    justify-content: center;
+    min-height: 2.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .changelog-jump-caret {
+    transition: none;
   }
 }
