@@ -4,6 +4,7 @@
 {% block description %}Everything new in {{ app_name }}, by date: new blocks, improvements, fixes and guide updates.{% endblock %}
 {% block meta %}{{ social(app_name, "Changelog - " ~ app_name, "Everything new in " ~ app_name ~ ", by date: new blocks, improvements, fixes and guide updates.", og_image, canonical) }}{% endblock %}
 {% block head %}<link rel="stylesheet" href="{{ static('css/changelog.css') }}">{% endblock %}
+{% block scripts %}<script src="{{ static('js/changelog.js') }}" defer></script>{% endblock %}
 
 {% block content %}
 <article class="container changelog">
@@ -11,9 +12,24 @@
     <h1>Changelog</h1>
     <p class="lead">Everything new in {{ app_name }}, newest first. Blocks you find here are explained in the <a href="/docs">guide</a>.</p>
     <nav class="changelog-jump" aria-label="Jump to a date">
-      {%- for group in groups %}
-      <a href="#d-{{ group.day }}">{{ group.pretty }}</a>
-      {%- endfor %}
+      {%- set newest = groups[:4] %}
+      <ul class="changelog-jump-dates">
+        {%- for group in newest %}
+        <li><a href="#d-{{ group.day }}">{{ group.pretty }}</a></li>
+        {%- endfor %}
+      </ul>
+      {%- if groups|length > newest|length %}
+      <button type="button" class="changelog-jump-all" aria-expanded="false" aria-controls="changelog-all-dates" data-dates-toggle>
+        All dates{{ icon("caret-down", "changelog-jump-caret") }}
+      </button>
+      <div class="changelog-all-dates" id="changelog-all-dates" hidden>
+        <ul class="changelog-jump-dates">
+          {%- for group in groups %}
+          <li><a href="#d-{{ group.day }}">{{ group.pretty }}</a></li>
+          {%- endfor %}
+        </ul>
+      </div>
+      {%- endif %}
     </nav>
   </header>
 
