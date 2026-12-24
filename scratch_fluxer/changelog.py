@@ -18,6 +18,25 @@ KINDS = {"new": "New", "improved": "Improved", "fixed": "Fixed", "docs": "Docs"}
 
 ENTRIES: list[dict[str, Any]] = [
     {
+        "date": "2026-12-24",
+        "title": "Timers run even with a “forever” in “when the bot is ready”, and “every” can count seconds",
+        "summary": "A bot whose start block held a “forever” loop never ran its timers. That is fixed. And “every” now offers seconds as well as minutes and hours.",
+        "changes": [
+            (
+                "fixed",
+                "A “forever” loop inside “when the bot is ready” no longer keeps the timers from starting. The start block never finishes, and the list of timers was started after it, so every “every …” and “when the clock reaches …” block in the bot stayed still: that is what stopped the azkar bot on 3 December. The timers are started first now, so they keep running while the start block loops.",
+            ),
+            (
+                "new",
+                "“every …” can count seconds: pick seconds, minutes or hours. The wait is at least 1 second and at most 7 days, as before.",
+            ),
+            (
+                "improved",
+                "The warning on a “forever” inside “when the bot is ready” now says what really happens: the rest of that script never runs and the bot stops answering messages, but the timers still run.",
+            ),
+        ],
+    },
+    {
         "date": "2026-12-03",
         "title": "A Christmas theme",
         "summary": "Pine-green nights, cranberry buttons, twinkling lights and falling snow, from 1 December to 6 January. Switch it with the tree button in the header.",
