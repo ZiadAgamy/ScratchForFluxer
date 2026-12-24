@@ -20,6 +20,15 @@ FAMILY_GUIDE: dict[str, dict[str, str]] = {
             "run each time that event happens. Blocks that aren't under an event never run."
         ),
         "try": 'Use <strong>when the command ping is used</strong> and snap <strong>reply with Pong!</strong> under it. Now typing <code>!ping</code> in Fluxer makes your bot answer. Commands can also take arguments and be locked to a permission, and two blocks run on the clock (see <a href="#commands">Commands</a> and <a href="#schedules">Schedules</a>).',
+        "warn": {
+            "title": "A “forever” loop in “when the bot is ready” stops the rest of that script.",
+            "body": (
+                "The start block never finishes, so nothing under the “forever” runs, and the bot stops answering "
+                "messages. Your timers keep running: <strong>every …</strong> and <strong>when the clock reaches "
+                "…</strong> blocks are started before the start block. To repeat something, use an "
+                "<strong>every …</strong> block instead of a “forever” loop."
+            ),
+        },
     },
     "bot": {
         "intro": (

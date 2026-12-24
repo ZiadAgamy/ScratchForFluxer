@@ -729,6 +729,9 @@ sudo journalctl -u mybot -f{% endcall %}
         <p class="lead-small">{{ f.blurb }}</p>
         <p>{{ f.intro | safe }}</p>
         <p class="try"><strong>Try it:</strong> {{ f.try | safe }}</p>
+        {% if f.warn %}
+        {% call callout("warn", f.warn.title) %}{{ f.warn.body | safe }}{% endcall %}
+        {% endif %}
 
         <ul class="block-list">
           {% for b in f.blocks %}
