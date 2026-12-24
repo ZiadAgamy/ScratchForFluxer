@@ -64,6 +64,7 @@ RETRIES = 30
 def _now_ms() -> int:
     return int(time.time() * 1000)
 
+
 HIDDEN = "[token hidden]"
 READY_MARK = "@@sff ready"
 LEVELS = {"DEBUG": "info", "INFO": "info", "WARNING": "warning", "ERROR": "error", "CRITICAL": "error"}
@@ -307,7 +308,9 @@ class RunnerManager:
     ) -> None:
         self.settings = settings
         self._check = check
-        self._saved = saved_sink  # where what a bot remembers is sent (nowhere: it is kept only while this runner lives)
+        self._saved = (
+            saved_sink  # where what a bot remembers is sent (nowhere: it is kept only while this runner lives)
+        )
         self._base = base or settings.runner_data_path
         self._limits = sandbox.Limits(
             memory_mb=settings.runner_memory_mb, max_run_seconds=settings.runner_max_run_seconds

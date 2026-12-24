@@ -218,6 +218,8 @@ def _is_permission_lock(node: ast.AST) -> bool:
         and arg.value.attr == "Permissions"
         and _is_name(arg.value.value, "fluxer")
     )
+
+
 CONSTANT_TYPES = (str, int, float, bool, type(None))
 
 #: The AST node types the generated code is made of.
@@ -620,7 +622,10 @@ class _Checker(ast.NodeVisitor):
                 isinstance(target, ast.Attribute) and _is_name(target.value, "bot") and target.attr in DECORATOR_METHODS
             )
             if not ok:
-                self.fail(decorator, "only @bot.event, @bot.command(), @bot.on() and a permission lock may decorate a function")
+                self.fail(
+                    decorator,
+                    "only @bot.event, @bot.command(), @bot.on() and a permission lock may decorate a function",
+                )
         args = node.args
         if args.posonlyargs or args.vararg:
             self.fail(node, "this kind of parameter is not allowed")

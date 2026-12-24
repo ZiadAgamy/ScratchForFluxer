@@ -392,7 +392,9 @@ class Randomizer:
     def script(self, depth: int = 4) -> dict[str, Any]:
         type_ = self.rng.choice(self.hats)
         names = ["ping", "say hi", "x1", "ping", "hello-there"]
-        fields: dict[str, Any] = {"NAME": self.rng.choice(names + [self.text()[:24]] if self.chance(self.mistakes) else names)}
+        fields: dict[str, Any] = {
+            "NAME": self.rng.choice(names + [self.text()[:24]] if self.chance(self.mistakes) else names)
+        }
         fields["WHO"] = self.rng.choice([option[1] for option in catalogue.COMMAND_WHO_OPTIONS])
         fields["ARGS"] = self.rng.choice(["", "user", "user reason?", "a b c", "9x", "name name", self.text()[:30]])
         if type_ == "sff_event_schedule":
@@ -402,7 +404,10 @@ class Randomizer:
                 "ZONE": self.rng.choice([option[1] for option in catalogue.ZONE_OPTIONS]),
             }
         elif type_ == "sff_event_interval":
-            fields = {"EVERY": self.rng.choice(["1", "30", "0", "x", "99999", self.text()[:4]]), "UNIT": self.rng.choice(["minutes", "hours"])}
+            fields = {
+                "EVERY": self.rng.choice(["1", "30", "0", "x", "99999", self.text()[:4]]),
+                "UNIT": self.rng.choice(["minutes", "hours"]),
+            }
         self.provides = HAT_PROVIDES[type_]
         steps = self.stack(depth, self.rng.randint(0, 5))
         self.provides = set()

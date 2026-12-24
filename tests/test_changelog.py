@@ -91,7 +91,9 @@ class TestThePage:
 
 
 def test_the_changelog_never_names_the_old_host():
-    blob = " ".join(e["title"] + e["summary"] + " ".join(change[1] for change in e["changes"]) for e in changelog.ENTRIES)
+    blob = " ".join(
+        e["title"] + e["summary"] + " ".join(change[1] for change in e["changes"]) for e in changelog.ENTRIES
+    )
     assert "wispbyte" not in blob.lower()
 
 

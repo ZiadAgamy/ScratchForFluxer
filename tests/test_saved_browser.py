@@ -11,7 +11,12 @@ import pytest
 from blocks import block, command, reply, var_id, variable, workspace
 from playwright.sync_api import expect
 from test_editor_browser import assert_quiet
-from test_runner_browser import PHONE, make_opener, mock_fluxer, wait_for_running  # noqa: F401 - mock_fluxer is a fixture
+from test_runner_browser import (  # noqa: F401 - mock_fluxer is a fixture
+    PHONE,
+    make_opener,
+    mock_fluxer,
+    wait_for_running,
+)
 
 pytestmark = [pytest.mark.browser, pytest.mark.e2e]
 
@@ -25,7 +30,9 @@ def counting_bot() -> dict:
     """``!give`` adds 5 to ``coins`` and says how many there are; ``coins`` is remembered between runs."""
     return workspace(
         block("sff_remember", fields={"VAR": COINS}),
-        command("give", block("sff_change_variable", fields={"VAR": COINS}, inputs={"BY": 5}), reply(variable("coins"))),
+        command(
+            "give", block("sff_change_variable", fields={"VAR": COINS}, inputs={"BY": 5}), reply(variable("coins"))
+        ),
         variables=[("coins", "")],
     )
 
@@ -103,7 +110,9 @@ class TestTheBoxItself:
         page = open_runner_editor(state=counting_bot())
         page.click("#tab-files")
         expect(page.locator("#saved-note")).to_contain_text("Nothing is saved yet")
-        page.route("**/api/bots/*/saved", lambda route: route.fulfill(status=500, json={"detail": "The database is busy."}))
+        page.route(
+            "**/api/bots/*/saved", lambda route: route.fulfill(status=500, json={"detail": "The database is busy."})
+        )
         page.click("#saved-refresh")
         expect(page.locator(".toast")).to_contain_text("The database is busy.", timeout=10000)
         expect(page.locator("#saved-note")).to_contain_text("Nothing is saved yet")  # what was there is still there
@@ -202,7 +211,10 @@ class TestRememberingForReal:
         # The site says no (for instance because the bot was started from another tab a moment ago).
         page.route(
             "**/api/bots/*/saved/coins",
-            lambda route: route.fulfill(status=409, json={"detail": "Stop the bot first. While it runs it keeps its values and would save them again."}),
+            lambda route: route.fulfill(
+                status=409,
+                json={"detail": "Stop the bot first. While it runs it keeps its values and would save them again."},
+            ),
         )
         page.click(".ed-saved-forget-one")
         page.click("dialog.dialog button.btn-danger")

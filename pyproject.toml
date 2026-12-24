@@ -48,3 +48,11 @@ ignore = [
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S105", "S106", "S108", "S311", "S608", "B011"]
+# Browser tests import a sibling module's fixtures (``open_editor``, ``mock_fluxer``) so pytest can find them; the
+# test parameters that then request those fixtures read as redefinitions of an unused import to F811.
+"tests/test_editor_save_safety.py" = ["F811"]
+"tests/test_embed_browser.py" = ["F811"]
+"tests/test_emoji_picker_browser.py" = ["F811"]
+"tests/test_saved_browser.py" = ["F811"]
+"tests/test_search_browser.py" = ["F811"]
+"tests/test_sharing_browser.py" = ["F811"]

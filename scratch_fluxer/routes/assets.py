@@ -17,6 +17,7 @@ from fastapi.responses import JSONResponse, Response
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
+from .. import access as acl
 from .. import assets as assetlib
 from .. import store
 from .. import workspace as ws_lib
@@ -24,7 +25,6 @@ from ..config import Settings, get_settings
 from ..db import db_run
 from ..deps import AuthUser, read_body, require_csrf, require_user, user_rate_limit
 from ..models import Asset, Bot, utcnow
-from .. import access as acl
 
 router = APIRouter()
 write_limit = user_rate_limit("assets-write", 40, 60)

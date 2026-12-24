@@ -52,9 +52,15 @@ def where(bot_id: str) -> str:
 
 def send(client, bot_id, data=None, taken=None, *, secret=SECRET, sign_for=None, now=None, raw=None, headers=None):
     """What the runner does: a signed PUT with the values and the time they were read."""
-    body = raw if raw is not None else json.dumps({"taken": now_ms() if taken is None else taken, "data": data or {}}).encode()
+    body = (
+        raw
+        if raw is not None
+        else json.dumps({"taken": now_ms() if taken is None else taken, "data": data or {}}).encode()
+    )
     signed = sign_headers(secret, "PUT", sign_for or where(bot_id), body, now=now) if secret else {}
-    return client.put(where(bot_id), content=body, headers={"Content-Type": "application/json", **signed, **(headers or {})})
+    return client.put(
+        where(bot_id), content=body, headers={"Content-Type": "application/json", **signed, **(headers or {})}
+    )
 
 
 def stored(bot_id: str):
@@ -218,7 +224,10 @@ class TestOnlyTheRunnerMayDoThat:
         r = me.put(
             f"/api/runner/saved/{bot_id}",
             content=b"{}",
-            headers={"Content-Type": "application/json", **sign_headers(SECRET, "PUT", f"/api/runner/saved/{bot_id}", b"{}")},
+            headers={
+                "Content-Type": "application/json",
+                **sign_headers(SECRET, "PUT", f"/api/runner/saved/{bot_id}", b"{}"),
+            },
         )
         assert r.status_code in (404, 405)
 
@@ -341,7 +350,9 @@ class TestLookingAtTheValues:
         send(me, bot_id, {"secret_score": 99})
         r = stranger.get(f"/api/bots/{bot_id}/saved")
         assert r.status_code == 404 and "secret_score" not in r.text
-        assert stranger.get(f"/api/bots/{'ab' * 16}/saved").status_code == 404  # the same answer as for a bot that isn't there
+        assert (
+            stranger.get(f"/api/bots/{'ab' * 16}/saved").status_code == 404
+        )  # the same answer as for a bot that isn't there
 
     def test_a_bad_id_is_not_found(self, me):
         assert me.get("/api/bots/not-an-id/saved").status_code == 404
@@ -358,7 +369,12 @@ class TestLookingAtTheValues:
         ],
     )
     def test_a_member_may_look_if_they_may_see_the_files_or_the_console_or_run_it(
-        self, me, new_bot, person, perms, may  # noqa: F811
+        self,
+        me,
+        new_bot,
+        person,  # noqa: F811 - person is a fixture
+        perms,
+        may,
     ):
         bot_id = new_bot()
         send(me, bot_id, {"coins": 7})
@@ -604,7 +620,9 @@ class TestTheStore:
         assert self.run(saved_store.read, bot_id) == {}
         assert self.run(saved_store.read_for_start, bot_id) == (None, 5)
         assert self.run(saved_store.forget, bot_id, None) == 0
-        assert self.run(saved_store.keep, bot_id, {"a": 1}, now_ms() + 1000) == "stored"  # forgetting moved the clock on
+        assert (
+            self.run(saved_store.keep, bot_id, {"a": 1}, now_ms() + 1000) == "stored"
+        )  # forgetting moved the clock on
         assert self.run(saved_store.read, bot_id) == {"a": 1}
 
     def test_forgetting_keeps_the_time_moving_forward(self, me, new_bot):
@@ -681,8 +699,12 @@ class TestTheRunnersSinkTalkingToTheSite:
 
         down = HttpSink(SECRET, transport=httpx.MockTransport(refuse))
         with caplog.at_level(logging.WARNING, logger="scratch_fluxer.runner"):
-            assert await down.push("a" * 32, "https://scratch.example/api/runner/saved/" + "a" * 32, {"x": 1}, 5) is False
-            assert await down.push("a" * 32, "https://scratch.example/api/runner/saved/" + "a" * 32, {"x": 1}, 5) is False
+            assert (
+                await down.push("a" * 32, "https://scratch.example/api/runner/saved/" + "a" * 32, {"x": 1}, 5) is False
+            )
+            assert (
+                await down.push("a" * 32, "https://scratch.example/api/runner/saved/" + "a" * 32, {"x": 1}, 5) is False
+            )
         assert len([r for r in caplog.records if "Could not send" in r.getMessage()]) == 1
         await down.close()
 
@@ -725,6 +747,8 @@ class TestTheRunnersSinkTalkingToTheSite:
 
         sink = HttpSink(SECRET, transport=httpx.MockTransport(refuse))
         with caplog.at_level(logging.DEBUG):
-            await sink.push("a" * 32, "https://scratch.example/api/runner/saved/" + "a" * 32, {"password": "hunter2"}, 5)
+            await sink.push(
+                "a" * 32, "https://scratch.example/api/runner/saved/" + "a" * 32, {"password": "hunter2"}, 5
+            )
         assert "hunter2" not in caplog.text
         await sink.close()

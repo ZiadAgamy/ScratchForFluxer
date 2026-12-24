@@ -209,7 +209,9 @@ class TestThePopUp:
 
     def test_the_big_button_opens_fluxerhost_in_a_new_tab(self, partnership_site):
         page = partnership_site.editor()
-        page.context.route(f"{HOST}/**", lambda route: route.fulfill(status=200, content_type="text/html", body="<h1>FluxerHost</h1>"))
+        page.context.route(
+            f"{HOST}/**", lambda route: route.fulfill(status=200, content_type="text/html", body="<h1>FluxerHost</h1>")
+        )
         download(page)
         expect(page.locator(POPUP)).to_be_visible(timeout=5000)
         with page.context.expect_page() as opened:
@@ -326,14 +328,20 @@ class TestThePage:
         expect(page.locator(".fh-step.is-host .fh-tag")).to_have_text("On FluxerHost")
         # every step has its number badge (drawn by the page's own counter)
         badges = page.eval_on_selector_all(
-            ".fh-step", "nodes => nodes.map(n => getComputedStyle(n, '::before').counterIncrement + '|' + getComputedStyle(n, '::before').display)"
+            ".fh-step",
+            "nodes => nodes.map(n => getComputedStyle(n, '::before').counterIncrement + '|' + getComputedStyle(n, '::before').display)",
         )
         assert badges == ["none|grid"] * 4
-        assert page.eval_on_selector_all(".fh-step", "nodes => nodes.map(n => getComputedStyle(n).counterIncrement)") == ["fh-step 1"] * 4
+        assert (
+            page.eval_on_selector_all(".fh-step", "nodes => nodes.map(n => getComputedStyle(n).counterIncrement)")
+            == ["fh-step 1"] * 4
+        )
 
     def test_try_fluxerhost_leads_to_fluxerhost(self, partnership_site):
         page = partnership_site.visit("/fluxerhost")
-        page.context.route(f"{HOST}/**", lambda route: route.fulfill(status=200, content_type="text/html", body="<h1>FluxerHost</h1>"))
+        page.context.route(
+            f"{HOST}/**", lambda route: route.fulfill(status=200, content_type="text/html", body="<h1>FluxerHost</h1>")
+        )
         with page.context.expect_page() as opened:
             page.click(".fh-hero a.fh-btn")
         tab = opened.value
@@ -383,7 +391,9 @@ class TestTheAstronaut:
         expect(card).to_contain_text("You found the astronaut!")
         expect(card).to_contain_text("astromahdi")
         expect(card).to_contain_text("FluxerHost")
-        page.wait_for_function("() => { const i = document.querySelector('.fh-egg-image'); return i.complete && i.naturalWidth > 0; }")
+        page.wait_for_function(
+            "() => { const i = document.querySelector('.fh-egg-image'); return i.complete && i.naturalWidth > 0; }"
+        )
         assert page.get_attribute(".fh-egg-image", "alt") == ""  # a picture that only decorates
         assert page.get_attribute(EGG, "role") == "status"
         assert style(page, ".fh-egg-card", "backgroundColor") == NIGHTLY
@@ -404,7 +414,9 @@ class TestTheAstronaut:
 
     def test_he_does_not_hear_the_name_typed_into_a_box(self, partnership_site):
         page = partnership_site.visit("/fluxerhost")
-        page.evaluate("() => { const box = document.createElement('input'); box.id = 'x'; document.body.appendChild(box); box.focus(); }")
+        page.evaluate(
+            "() => { const box = document.createElement('input'); box.id = 'x'; document.body.appendChild(box); box.focus(); }"
+        )
         page.keyboard.type("astromahdi")
         wait_a_moment(page, 500)
         expect(page.locator(EGG)).to_have_count(0)

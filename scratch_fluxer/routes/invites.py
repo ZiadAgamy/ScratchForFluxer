@@ -111,7 +111,9 @@ def _owner_bot(db: Session, user_id: str, bot_id: str, *, lock: bool = False) ->
 def _sharing(db: Session, bot: Bot) -> dict[str, Any]:
     settings = get_settings()
     invites = db.execute(
-        select(BotInvite).where(BotInvite.bot_id == bot.id, BotInvite.revoked.is_(False)).order_by(BotInvite.created_at.desc())
+        select(BotInvite)
+        .where(BotInvite.bot_id == bot.id, BotInvite.revoked.is_(False))
+        .order_by(BotInvite.created_at.desc())
     ).scalars()
     members = db.execute(
         select(BotMember, User)
@@ -137,7 +139,12 @@ def _read(db: Session, user_id: str, bot_id: str) -> dict[str, Any]:
 def _create(db: Session, user_id: str, bot_id: str, perms: frozenset[str], expires: str, max_uses: int | None) -> tuple:
     settings = get_settings()
     bot = _owner_bot(db, user_id, bot_id, lock=True)
-    live = [invite for invite in db.execute(select(BotInvite).where(BotInvite.bot_id == bot.id, BotInvite.revoked.is_(False))).scalars()]
+    live = [
+        invite
+        for invite in db.execute(
+            select(BotInvite).where(BotInvite.bot_id == bot.id, BotInvite.revoked.is_(False))
+        ).scalars()
+    ]
     if sum(1 for invite in live if invite_state(invite) == "active") >= settings.max_invites_per_bot:
         raise HTTPException(
             status_code=409,
@@ -232,7 +239,9 @@ def _preview(db: Session, user_id: str, code: str) -> dict[str, Any]:
             "avatar_url": fx.avatar_url(settings, bot.bot_user_id, bot.bot_avatar_hash),
         },
         "owner_name": owner.global_name or owner.username,
-        "allowed": [{"key": key, "name": name, "what": what, "yes": key in perms} for key, name, what in acl.PERMISSION_LIST],
+        "allowed": [
+            {"key": key, "name": name, "what": what, "yes": key in perms} for key, name, what in acl.PERMISSION_LIST
+        ],
     }
 
 
@@ -254,7 +263,8 @@ def _accept(db: Session, user_id: str, code: str) -> dict[str, Any]:
     count = db.scalar(select(func.count()).select_from(BotMember).where(BotMember.bot_id == bot.id)) or 0
     if count >= settings.max_members_per_bot:
         raise HTTPException(
-            status_code=409, detail=f"This bot already has {settings.max_members_per_bot} people on it. Ask the owner to remove someone."
+            status_code=409,
+            detail=f"This bot already has {settings.max_members_per_bot} people on it. Ask the owner to remove someone.",
         )
     # One statement checks and spends a place, so two people can't both take the last one.
     now = utcnow()
@@ -314,7 +324,9 @@ async def cancel_invite(bot_id: str, invite_id: str, user: AuthUser = Depends(re
 
 
 @router.patch("/api/bots/{bot_id}/members/{member_id}", dependencies=[Depends(write_limit)])
-async def change_member(bot_id: str, member_id: str, request: Request, user: AuthUser = Depends(require_csrf)) -> JSONResponse:
+async def change_member(
+    bot_id: str, member_id: str, request: Request, user: AuthUser = Depends(require_csrf)
+) -> JSONResponse:
     data = await read_json(request)
     perms = acl.clean_perms(data.get("perms"))
     return JSONResponse({"member": await db_run(_set_perms, user.id, _bot_id(bot_id), member_id, perms)})

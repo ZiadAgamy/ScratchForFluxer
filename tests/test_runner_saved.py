@@ -225,7 +225,8 @@ class TestWhenTheSiteCannotBeReached:
         assert run.saved_pushed is None
         sink.fail = False  # the site is back
         end = time.monotonic() + 10
-        while run.saved_pushed is None and time.monotonic() < end:
+        # Polling is the only way to see it: the retry loop is inside the manager, so no event fires here.
+        while run.saved_pushed is None and time.monotonic() < end:  # noqa: ASYNC110
             await asyncio.sleep(0.05)
         assert run.saved_pushed == '{"coins":9}'
 
